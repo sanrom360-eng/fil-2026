@@ -670,6 +670,7 @@ function whereText(code) {
   const b = B[code]; if (!b) return "";
   const hall = hallOf(b);
   const m = code.match(/^([A-ZÑ]{1,2})\d+$/);
+  if (!m && hall === "Salón principal" && b.y > 140) return "Entre los dos salones, junto al Auditorio Juan Rulfo";
   if (!m || hall === "FIL Niños" || hall.startsWith("Vest")) return hall;
   const cy = b.y + b.h / 2, av = AV[b.y > 170 ? "intl" : "main"];
   let a = null, c = null;
@@ -755,7 +756,7 @@ const MAPCSS = `
 .pin.off{opacity:.1;pointer-events:none}.pin.sel circle{stroke:var(--ink);stroke-width:1.1}.pin.done circle{fill:#9a96a0}`;
 
 // Paradas de la ruta
-const TOP = { piz: { t: "Pizarnik", c: "#7b2fa6" }, pal: { t: "Paleontología", c: "#b4580a" }, deb: { t: "Debolsillo", c: "#d01f2f" }, udg: { t: "UDG", c: "#0b5fa5" }, ia: { t: "IA / Anthropic", c: "#0e7f6e" }, ant: { t: "Antropología", c: "#5f6b2a" }, cla: { t: "Clásicos", c: "#a3326b" } };
+const TOP = { tar: { t: "Tareas FIL", c: "#e2560c" }, piz: { t: "Pizarnik", c: "#7b2fa6" }, pal: { t: "Paleontología", c: "#b4580a" }, deb: { t: "Debolsillo", c: "#d01f2f" }, udg: { t: "UDG", c: "#0b5fa5" }, ia: { t: "IA / Anthropic", c: "#0e7f6e" }, ant: { t: "Antropología", c: "#5f6b2a" }, cla: { t: "Clásicos", c: "#a3326b" } };
 const STOPS = [
   { s: "ÑÑ17", n: "Springer Nature", k: ["pal"], b: ["Encyclopedia of Paleontology (Fairbridge y Jablonski)"] },
   { s: "LL4", n: "Librerías El Sótano", k: ["piz", "deb", "cla"], b: ["Clásicos: tiene casi todos (La metamorfosis, 1984, Fahrenheit 451, Un mundo feliz…)", "Pizarnik · Poesía completa (Lumen)", "Pizarnik · Prosa completa (Lumen y Debolsillo)", "Pizarnik · Una traición mística (Lumen)", "Más títulos de Debolsillo"] },
@@ -776,7 +777,14 @@ const STOPS = [
   { s: "D2", n: "Siglo XXI Editores", k: ["ant"], b: ["Antropología y ciencias sociales"], alt: 1 },
   { s: "K31", n: "CIESAS", k: ["ant"], b: ["Antropología social"], alt: 1 }
 ];
-STOPS.forEach((s, i) => { s.id = s.alt ? "abc"[i - 15] : String(i + 1); s.c = TOP[s.k[0]].c; });
+STOPS.push(
+  { s: "F1", tid: "T1", n: "Fondo de Cultura Económica", k: ["tar"], b: ["Book Hunt #3 (IA 2025): El ojo del amo – Matteo Pasquinelli (2025)", "Ciencia #1: ¿Deberíamos comer carne? – Václav Smil (alimentos y medio ambiente)", "Fotos a las portadas"] },
+  { s: "D1", tid: "T2", n: "Penguin Random House", k: ["tar"], b: ["Book Hunt #1 (en inglés): Fahrenheit 451 – Ray Bradbury (Debolsillo); respaldo: 1984 – Orwell", "Book Hunt #2: portadas de Penguin Clásicos con cantos decorados", "Respaldo #3: Vidas futuras – Cristina Aranda (Aguilar; revisar año)"] },
+  { s: "D10", tid: "T3", n: "Tinta y Libro (Libros del Zorro Rojo)", k: ["tar"], b: ["Book Hunt #2 (portada llamativa): ediciones ilustradas, p. ej. La condesa sangrienta o Fahrenheit 451"] },
+  { s: "C5", tid: "T4", n: "Polilla Librería, Capitán Swing y otros", k: ["tar"], b: ["Ciencia #1 (energía y calor): Capital fósil – Andreas Malm (Capitán Swing)", "Tema: cambios físicos y químicos (combustión del carbón)"] },
+  { s: "Pabellón de Italia", tid: "T5", n: "Pabellón de Italia, invitado de honor", g: "Entre los dos salones, junto al Auditorio Juan Rulfo (abajo de D1, cruzando Av. Cuentistas)", k: ["tar"], b: ["Book Hunt #4: Country: Italy", "Dato: los pilares parecen velas y representan páginas de un libro abierto; 2ª vez como invitado (1ª en 2008)", "Foto de equipo aquí", "Ciencia #3: ciencia y cocina italianas"] }
+);
+STOPS.forEach((s, i) => { s.id = s.tid || (s.alt ? "abc"[i - 15] : String(i + 1)); s.c = TOP[s.k[0]].c; });
 
 // Libros de tus temas (del catálogo oficial, guardados para usar sin internet)
 const BOOKS = `piz|Diarios (nueva edición de Ana Becciu)|Alejandra Pizarnik|Lumen|C5
@@ -959,7 +967,7 @@ const catUrl = (field, q) => `https://www.fil.com.mx/libros/resultados.asp?t=${f
 {
 document.getElementById("mapcss").textContent = MAPCSS;
 const esc = t => String(t).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
-let filt = "all", sel = null, mark = null, done = {}, tabNow = "ruta";
+let filt = "tar", sel = null, mark = null, done = {}, tabNow = "ruta";
 try { done = JSON.parse(localStorage.getItem("filDone") || "{}") } catch (e) {}
 const save = () => { try { localStorage.setItem("filDone", JSON.stringify(done)) } catch (e) {} };
 const vis = s => filt === "all" || s.k.includes(filt);
@@ -997,7 +1005,7 @@ function drawRoute() {
   stops.innerHTML = L.map(s => `<article class="card${sel === s.id ? " sel" : ""}${done[s.id] ? " done" : ""}" data-id="${s.id}" tabindex="0">
     <div class="num" style="background:${s.c}">${s.id}</div>
     <div><div class="stand">Stand ${esc(s.s)} ${s.alt ? "<small>· por si era antropología</small>" : ""}</div><div class="who">${esc(s.n)}</div></div>
-    <div class="go"><b>Cómo llegar:</b> ${esc(whereText(s.s))}</div>
+    <div class="go"><b>Cómo llegar:</b> ${esc(s.g || whereText(s.s))}</div>
     <ul>${s.b.map(x => `<li>${esc(x)}</li>`).join("")}</ul>
     <div class="tags">${s.k.map(k => `<span class="tag" style="background:${TOP[k].c}">${TOP[k].t}</span>`).join("")}<label class="chk"><input type="checkbox" data-done="${s.id}" ${done[s.id] ? "checked" : ""}>Visitado</label></div>
   </article>`).join("");
