@@ -112,13 +112,18 @@ h2{font-size:clamp(22px,4vw,30px);font-weight:800;margin-bottom:10px}
 .cat a{display:inline-flex;align-items:center;min-height:40px;padding:0 14px;border-radius:10px;background:var(--acc);color:#fff;font-weight:700;text-decoration:none}
 .bk{list-style:none;margin:0 0 6px;padding:0;background:var(--paper);border:1px solid var(--line);border-radius:14px;overflow:hidden}
 .bk li{display:flex;gap:10px;align-items:center;justify-content:space-between;padding:8px 12px;border-top:1px solid var(--line);font-size:15px}
-.bk li:first-child{border-top:0}.bk small{display:block;color:var(--mute);font-size:13px}
+.bk li:first-child{border-top:0}
+.bk .tx{flex:1}.cvs{display:flex;gap:4px;flex:none}.cv{width:46px;height:68px;object-fit:cover;border-radius:3px;background:var(--hall);box-shadow:0 1px 3px #0003}.cv[hidden]{display:none}
+.isbn{display:block;color:var(--mute);font-size:12px;font-variant-numeric:tabular-nums}
+.savecv{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;margin:10px 0 4px;font-size:14px;color:var(--mute)}
+.savecv button{min-height:44px;padding:0 14px;border-radius:12px;border:1.5px solid var(--acc);background:var(--accbg);font-weight:700;cursor:pointer;color:var(--ink)}.bk small{display:block;color:var(--mute);font-size:13px}
 h3{font-size:16px;margin:16px 0 6px}
 .more{margin-top:10px;min-height:44px;width:100%;border-radius:12px;border:1.5px solid var(--line);background:var(--paper);font-weight:700;cursor:pointer}
 </style>
 <section class="panel" id="p-buscar" hidden>
   <h2>Buscar libros y editoriales</h2>
   <input class="search" id="q" type="search" placeholder="Título, autor, editorial o stand (p. ej. Pizarnik, Anagrama, D12)" autocomplete="off">
+  <div class="savecv"><button id="savecv">Guardar portadas en el teléfono</button><span id="cvmsg">Con internet: descarga las portadas para verlas en la FIL sin señal.</span></div>
   <div id="bres"></div>
   <p class="count" id="count"></p>
   <ul class="res" id="res"></ul>
@@ -948,6 +953,8 @@ cla|La Odisea (ilustrada)|Homero|Librero|LL8
 // Liga al catálogo oficial (usa codificación latin-1, como el sitio)
 const latin = s => [...s].map(c => { const n = c.charCodeAt(0); return n < 128 ? encodeURIComponent(c) : n < 256 ? "%" + n.toString(16).toUpperCase() : encodeURIComponent(c); }).join("");
 const catUrl = (field, q) => `https://www.fil.com.mx/libros/resultados.asp?t=${field === "t" ? latin(q) : ""}&a=${field === "a" ? latin(q) : ""}&e=${field === "e" ? latin(q) : ""}&te=${field === "te" ? latin(q) : ""}&ab=`;
+// ISBN por libro (del catálogo oficial de la FIL), por número de línea
+"0:9788426425485;1:9788412537154;2:9788439733423;3:9788412078893,9788496509726,9788492412136;4:9788475222929;5:9786076217603;8:9786073816434;10:9788439746652;11:9786073159784;12:9786073159784;13:9786073159784,9786073851251;14:9786073854818;15:9786073854818;16:9786076210420;17:9786073184342;18:9786076391976;19:9786075692678;20:9788417547431;21:9786289709124;22:9783540310785;23:9788497943826;26:9786071740540;27:9786071690166;28:9786071624765;29:9789681667214;30:9788497433921;33:9788493767129;35:9788491348696;36:9780241702970;38:9780241615140;39:9786075324487;40:9788416965199;41:9786078524839;43:9786075896885;44:9788430570348,9788430558018,9788467725124,9788467737837;45:9788434225688;46:9786075573168;47:9786077356769;48:9788412901153;49:9788494429187;50:9788491451273;51:9788417123628;53:9786073851510;54:9788466391665,9786073849418;55:9788410214538;56:9788403524699;58:9789562893893;59:9786073914499;61:9786076392102;62:9781250404855;63:9780593185766;64:9781668065334;65:9788425450655;66:9788410086586;67:9788413613192;68:9786316689467;69:9789878230962;71:9788418414572;72:9788411213530;73:9788411214292;74:9788410356610;75:9786071751959;76:9786071748607;78:9786075813783;79:9786075812403,9786075815435;80:9786073096850,9786073095013;81:9788411698450;82:9788410858343,9788411637596,9788411637602,9788411627078;83:9781032690735;84:9781041003526;85:9786316516916;86:9786070312199,9786070312038;87:9789876298711;88:9786070307850;89:9786070312632;90:9789681614942;91:9789681605391;93:9789681653804;94:9788425437618;95:9788425421877;96:9788481644968;97:9788477029403;99:9789874954176;101:9786077375043;103:9786073033435;104:9786073082112;105:9786074865974;106:9786074864175;107:9786074865004;108:9786074170030;109:9786074612769,9786074612776;110:9786075711911;111:9788499886190;112:9786073831697;113:9786079674397,9789685146043,9786071411709,9789688671016;114:9788496509764;115:9786070742255,9786070781247;116:9788416540396,9789688678893;117:9788416540396;118:9788415089827;119:9786071440846,9786071443458;121:9788477023258,9788477026723;123:9786073116336,9788466359573,9786073870672;124:9786073916325,9786071440884,9786075579795,9786073844321;125:9786073907163,9788445021248,9786073916325,9786070782640;126:9791387881092;127:9788416540570;128:9780452262935,9780358375401,9781847498571;129:9788497945592,9788497946490;130:9788499927817;131:9788493473969;132:9786073875844,9786073806749,9788466380621,9786073835091;133:9786073875844,9786073806749,9788466380621,9786073835091;134:9788445022191,9786073931700,9786070764004;135:9786073931700,9786070764004,9788445022191;136:9786073806749,9786070764004,9786073931700,9788466380621;137:9788412470789;138:9781451690316,9781451673319,9781668218181,9788466380621;139:9788491057260,9786073139076;140:9788412782059;141:9788411404266;142:9789706272003,9786071415622,9789685146029,9786071417121;143:9786073935487,9788408311317,9786073917216,9786070735400;144:9788477027393;145:9788491057208;146:9788477028505;148:9786073135436,9788491056270;149:9786070740305;150:9786077452287,9789688678220,9788416540273;151:9789688674383;152:9788492412143,9788412733938;153:9788491055921;154:9786073127769,9788491058212,9788491057802,9788491051329;155:9788484284888,9788410313484;156:9788491057536,9786073144537;157:9786078538492,9786079838782,9788420412146,9788466236645;158:9788496867659,9788417517212,9788415601432;159:9788477027102,9788416540242;160:9788491057871,9788491056348,9786073863025,9788491058076;161:9788477025122,9788477027225,9786079278007;162:9786073803847,9788466388153;163:9789500427777;164:9786070726682,9786073945509,9786070728792,9786070737596;165:9788416282975,9788437604183,9788493442606,9788410290105;166:9788410290105;167:9786073151498;168:9788418187117;169:9789463593229".split(";").forEach(x => { const [i, v] = x.split(":"); if (BOOKS[+i]) BOOKS[+i].isbn = v.split(","); });
 
 {
 document.getElementById("mapcss").textContent = MAPCSS;
@@ -1025,7 +1032,7 @@ function drawSearch() {
   const bres = document.getElementById("bres"), cat = document.getElementById("cat");
   if (t.length >= 2) {
     const bl = BOOKS.filter(b => norm(b.t + " " + b.a + " " + b.e).includes(t) || b.s.toUpperCase() === code);
-    bres.innerHTML = bl.length ? `<h3>Libros (${bl.length})</h3><ul class="bk">${bl.slice(0, 80).map(b => `<li><span>${esc(b.t)}<small>${esc(b.a)} · ${esc(b.e)}</small></span><span class="sts"><button class="st" data-s="${esc(b.s)}" data-n="${esc(b.e)}">${esc(b.s)}</button></span></li>`).join("")}</ul>` : "";
+    bres.innerHTML = bl.length ? `<h3>Libros (${bl.length})</h3><ul class="bk">${bl.slice(0, 80).map(b => `<li><span class="cvs">${(b.isbn || []).slice(0, 3).map(i => `<img class="cv" hidden alt="" data-isbn="${i}">`).join("")}</span><span class="tx">${esc(b.t)}<small>${esc(b.a)} · ${esc(b.e)}</small>${b.isbn ? `<span class="isbn">ISBN ${b.isbn.join(" · ")}</span>` : ""}</span><span class="sts"><button class="st" data-s="${esc(b.s)}" data-n="${esc(b.e)}">${esc(b.s)}</button></span></li>`).join("")}</ul>` : "";
     cat.innerHTML = `<p><b>¿Buscas un libro que no aparece?</b> Consulta el catálogo completo de la FIL (necesita internet). Te dice el stand; luego escribe ese stand aquí para verlo en el mapa.</p><div class="row"><a href="${catUrl("t", raw)}" target="_blank" rel="noopener">Por título</a><a href="${catUrl("a", raw)}" target="_blank" rel="noopener">Por autor</a><a href="${catUrl("te", raw)}" target="_blank" rel="noopener">Por tema</a><a href="${catUrl("e", raw)}" target="_blank" rel="noopener">Por editorial</a></div>`;
   } else {
     bres.innerHTML = `<h3>Libros de tus temas, guardados (${BOOKS.length})</h3><p class="count">Escribe para buscar entre ellos: Pizarnik, Kafka, 1984, Fahrenheit, dinosaurios, inteligencia artificial… o cualquier editorial.</p>`;
@@ -1040,10 +1047,48 @@ function drawSearch() {
     if (!t && L !== last) { h += `<li class="lt">${esc(L)}</li>`; last = L; }
     h += `<li><span>${esc(n)}</span><span class="sts">${BYNAME[n].map(s => `<button class="st" data-s="${esc(s)}" data-n="${esc(n)}">${esc(s)}</button>`).join("")}</span></li>`;
   }
+  loadCovers();
   res.innerHTML = h || `<li>Ninguna editorial con “${esc(raw)}”.</li>`;
   res.hidden = !h && t.length > 0 && !!document.querySelector("#bres .bk");
   more.hidden = list.length <= limit;
 }
+// --- Portadas (Open Library y Google Books, por ISBN). Se guardan en el teléfono al verlas con internet.
+let COV = {}; try { COV = JSON.parse(localStorage.getItem("filCov") || "{}") } catch (e) {}
+const saveCov = () => { try { localStorage.setItem("filCov", JSON.stringify(COV)) } catch (e) {} };
+const loadImg = u => new Promise(r => { const im = new Image(); let d = 0; const f = v => { if (!d) { d = 1; r(v) } }; im.onload = () => f([im.naturalWidth, im.naturalHeight]); im.onerror = () => f(null); setTimeout(() => f(null), 9000); im.src = u; });
+const pending = {};
+function resolveCover(isbn) {
+  if (isbn in COV) return Promise.resolve(COV[isbn]);
+  if (!navigator.onLine) return Promise.resolve(null);
+  return pending[isbn] ||= (async () => {
+    const ol = `https://covers.openlibrary.org/b/isbn/${isbn}-M.jpg?default=false`;
+    let s = await loadImg(ol);
+    if (s && s[0] > 10) return (COV[isbn] = ol, saveCov(), ol);
+    const gb = `https://books.google.com/books/content?vid=ISBN${isbn}&printsec=frontcover&img=1&zoom=1`;
+    s = await loadImg(gb);
+    // Google devuelve imágenes de relleno de 128×184 y 128×170 cuando no tiene portada
+    const ok = s && s[0] > 10 && !(s[0] === 128 && (s[1] === 184 || s[1] === 170));
+    COV[isbn] = ok ? gb : ""; saveCov(); return COV[isbn];
+  })();
+}
+async function loadCovers() {
+  const imgs = [...document.querySelectorAll("img.cv:not([data-done])")];
+  for (const im of imgs) im.dataset.done = 1;
+  let k = 0;
+  const worker = async () => { while (k < imgs.length) { const im = imgs[k++]; const u = await resolveCover(im.dataset.isbn); if (u) { im.onerror = () => im.hidden = true; im.src = u; im.hidden = false; } } };
+  await Promise.all([worker(), worker(), worker(), worker()]);
+}
+document.getElementById("savecv").onclick = async () => {
+  const msg = document.getElementById("cvmsg");
+  if (!navigator.onLine) { msg.textContent = "Necesitas internet para descargar las portadas."; return; }
+  const all = [...new Set(BOOKS.flatMap(b => b.isbn || []))];
+  let n = 0, f = 0;
+  const q2 = [...all];
+  const worker = async () => { while (q2.length) { const i = q2.shift(); const u = await resolveCover(i); if (u) { f++; await loadImg(u); } n++; msg.textContent = `Descargando… ${n} de ${all.length} · ${f} portadas encontradas`; } };
+  await Promise.all([worker(), worker(), worker(), worker()]);
+  msg.textContent = `Listo: ${f} portadas guardadas en el teléfono (de ${all.length} ediciones). Las demás se identifican por su ISBN.`;
+  drawSearch();
+};
 function showStand(code, name) {
   const all = BYSTAND[code] || [];
   const extra = all.length > 1 ? `En este stand: ${all.slice(0, 3).join(", ")}${all.length > 3 ? ` y ${all.length - 3} más` : ""}` : "";
