@@ -1,0 +1,1071 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mi ruta FIL 2026</title>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#7b2fa6">
+<link rel="icon" href="icon-192.png">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@75..100,400..800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: práctico, de bolsillo, para caminar rápido entre pasillos.
+   IDEA: el plano plegable de la entrada, marcado a mano con tu ruta, con letreros de calle.
+   PICTURE: el plano real de Expo Guadalajara con pasillos (letras), avenidas (nombres), entradas y pines.
+   COLOUR and TYPE: papel claro, stands en gris, morado FIL de acento, verde para entradas. Archivo.
+   LAYOUT: título, pestañas, mapa grande, contenido de la pestaña debajo. */
+:root{color-scheme:light dark;--bg:light-dark(#f7f6f3,#16141b);--paper:light-dark(#fff,#211e28);--ink:light-dark(#1b1820,#efecf3);--mute:light-dark(#6b6574,#a7a0b2);--line:light-dark(#e4e0ea,#353041);--acc:light-dark(#7b2fa6,#c996f0);--accbg:light-dark(#f2e9f8,#2e2340);--hall:light-dark(#f1eff4,#26232d);--kid:light-dark(#e3f3f2,#1d3232);--bt:light-dark(#cfcad7,#4a4555);--lm:light-dark(#dcd8e2,#3a3644);--sal:light-dark(#f5d6b8,#5a4030);--nin:light-dark(#b9e0dd,#2c5553);--cd:light-dark(#4a4452,#d8d3e0);--avc:light-dark(#7b2fa6,#c996f0)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Archivo,system-ui,sans-serif;overflow-x:clip}
+h1,h2{font-stretch:80%;line-height:1.05;text-wrap:balance;margin:0}
+button,input{font:inherit;color:inherit}
+@media (max-width:700px){.mapwrap{height:62vh}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+<style id="mapcss"></style>
+</head>
+<body>
+
+<style>
+header{padding:18px max(4vw,14px) 8px}
+header h1{font-size:clamp(30px,6vw,44px);font-weight:800}
+header p{margin:4px 0 0;color:var(--mute);font-size:15px}
+.tabs{display:flex;gap:6px;padding:8px max(4vw,14px) 10px;position:sticky;top:0;z-index:5;background:var(--bg)}
+.tab{flex:1;min-height:44px;border-radius:12px;border:1.5px solid var(--line);background:var(--paper);font-weight:700;font-size:15px;cursor:pointer}
+.tab[aria-selected=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+</style>
+<header>
+  <h1>Mi ruta por la FIL</h1>
+  <p>Jueves 3 de diciembre · Expo Guadalajara · plano y catálogo oficiales de la FIL 2026</p>
+</header>
+<nav class="tabs" role="tablist">
+  <button class="tab" role="tab" data-t="ruta" aria-selected="true">Mi ruta</button>
+  <button class="tab" role="tab" data-t="buscar" aria-selected="false">Buscar libros</button>
+  <button class="tab" role="tab" data-t="ubicarte" aria-selected="false">Ubicarte</button>
+</nav>
+
+<style>
+.mapcard{margin:0 max(4vw,14px);background:var(--paper);border:1px solid var(--line);border-radius:14px;overflow:hidden;position:relative}
+.mapwrap{overflow:auto;max-height:min(80vh,900px);-webkit-overflow-scrolling:touch;touch-action:pan-x pan-y}
+#map{display:block;width:100%;height:auto}
+.zoom{position:absolute;right:10px;top:10px;display:flex;flex-direction:column;gap:6px;z-index:2}
+.zb{width:44px;height:44px;border-radius:12px;border:1px solid var(--line);background:var(--paper);font-size:20px;font-weight:800;cursor:pointer;box-shadow:0 2px 8px #0002}
+.zb.all{font-size:12px}
+.where{position:absolute;left:8px;right:60px;bottom:8px;max-height:42%;overflow:auto;font-size:13.5px!important;background:var(--paper);border:1.5px solid var(--acc);border-radius:12px;padding:8px 12px;font-size:14px;box-shadow:0 4px 14px #0003;display:none}
+.where.on{display:block}.where b{font-size:17px;font-stretch:85%}
+.where button{float:right;border:0;background:none;font-size:20px;line-height:1;cursor:pointer;min-width:32px;min-height:32px}
+</style>
+<section class="mapcard">
+  <div class="zoom">
+    <button class="zb" id="zin" aria-label="Acercar">+</button>
+    <button class="zb" id="zout" aria-label="Alejar">−</button>
+    <button class="zb all" id="zall" aria-label="Ver todo el plano">Todo</button>
+  </div>
+  <div class="mapwrap" id="wrap"><svg id="map" viewBox="8 0 356 298" role="img" aria-label="Plano de la FIL"></svg></div>
+  <div class="where" id="where" aria-live="polite"></div>
+</section>
+
+<style>
+.panel{padding:16px max(4vw,14px) 8px}
+.panel[hidden]{display:none}
+h2{font-size:clamp(22px,4vw,30px);font-weight:800;margin-bottom:10px}
+.chips{display:flex;gap:8px;overflow-x:auto;padding:2px 0 12px;scrollbar-width:none}
+.chip{flex:none;min-height:40px;padding:0 14px;border-radius:20px;border:1.5px solid var(--line);background:var(--paper);cursor:pointer;font-weight:600;font-size:14px;display:flex;align-items:center;gap:7px}
+.chip i{width:10px;height:10px;border-radius:50%;display:inline-block}
+.chip[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.stops{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,330px),1fr));gap:12px}
+.card{background:var(--paper);border:1px solid var(--line);border-radius:14px;padding:14px 14px 10px;cursor:pointer;display:grid;grid-template-columns:auto 1fr;gap:4px 12px;align-items:start}
+.card.sel{border-color:var(--ink);box-shadow:0 0 0 1.5px var(--ink)}
+.card.done{opacity:.55}
+.num{width:38px;height:38px;border-radius:50%;color:#fff;font-weight:800;display:grid;place-items:center;font-size:16px}
+.stand{font-weight:800;font-size:20px;font-stretch:80%;line-height:1.1}
+.stand small{font-weight:600;font-size:14px;color:var(--mute);font-stretch:100%}
+.who{font-size:14px;color:var(--mute);margin-top:2px}
+.go{grid-column:1/-1;font-size:13.5px;background:var(--accbg);border-radius:8px;padding:5px 9px;margin-top:6px}
+.card ul{grid-column:1/-1;margin:6px 0 0;padding-left:18px;font-size:15px}
+.card li{margin:2px 0}
+.tags{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:4px}
+.tag{font-size:12px;font-weight:700;padding:2px 8px;border-radius:10px;color:#fff}
+.chk{margin-left:auto;display:flex;align-items:center;gap:6px;font-size:14px;min-height:40px;cursor:pointer}
+.chk input{width:20px;height:20px;accent-color:var(--acc)}
+</style>
+<section class="panel" id="p-ruta">
+  <div class="chips" id="chips" role="toolbar" aria-label="Filtrar por tema"></div>
+  <h2 id="ttl">Paradas en orden de ruta</h2>
+  <div class="stops" id="stops"></div>
+</section>
+
+<style>
+.search{width:100%;min-height:50px;border-radius:12px;border:1.5px solid var(--line);background:var(--paper);padding:0 14px;font-size:17px}
+.count{color:var(--mute);font-size:14px;margin:8px 0}
+.res{list-style:none;margin:0;padding:0;background:var(--paper);border:1px solid var(--line);border-radius:14px;overflow:hidden}
+.res li{display:flex;gap:10px;align-items:center;justify-content:space-between;padding:8px 12px;border-top:1px solid var(--line);font-size:15px}
+.res li:first-child{border-top:0}
+.res .lt{background:var(--hall);font-weight:800;font-size:13px;padding:4px 12px;color:var(--mute)}
+.sts{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end;flex:none;max-width:45%}
+.st{min-height:36px;min-width:52px;padding:0 10px;border-radius:9px;border:1.5px solid var(--acc);background:var(--accbg);font-weight:800;cursor:pointer;white-space:nowrap}
+.cat{margin:10px 0 4px;padding:12px;border-radius:14px;background:var(--accbg);font-size:14px}
+.cat p{margin:0 0 8px}
+.cat .row{display:flex;flex-wrap:wrap;gap:8px}
+.cat a{display:inline-flex;align-items:center;min-height:40px;padding:0 14px;border-radius:10px;background:var(--acc);color:#fff;font-weight:700;text-decoration:none}
+.bk{list-style:none;margin:0 0 6px;padding:0;background:var(--paper);border:1px solid var(--line);border-radius:14px;overflow:hidden}
+.bk li{display:flex;gap:10px;align-items:center;justify-content:space-between;padding:8px 12px;border-top:1px solid var(--line);font-size:15px}
+.bk li:first-child{border-top:0}.bk small{display:block;color:var(--mute);font-size:13px}
+h3{font-size:16px;margin:16px 0 6px}
+.more{margin-top:10px;min-height:44px;width:100%;border-radius:12px;border:1.5px solid var(--line);background:var(--paper);font-weight:700;cursor:pointer}
+</style>
+<section class="panel" id="p-buscar" hidden>
+  <h2>Buscar libros y editoriales</h2>
+  <input class="search" id="q" type="search" placeholder="Título, autor, editorial o stand (p. ej. Pizarnik, Anagrama, D12)" autocomplete="off">
+  <div id="bres"></div>
+  <p class="count" id="count"></p>
+  <ul class="res" id="res"></ul>
+  <button class="more" id="more" hidden>Mostrar más</button>
+  <div class="cat" id="cat"></div>
+</section>
+
+<style>
+.how{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));gap:12px}
+.how div{background:var(--paper);border:1px solid var(--line);border-radius:14px;padding:14px}
+.how strong{display:block;font-size:17px;margin-bottom:4px}
+.how p{margin:0;font-size:15px}
+.ex{display:inline-block;font-weight:800;background:var(--accbg);border-radius:6px;padding:0 6px}
+.key{display:flex;flex-wrap:wrap;gap:8px 16px;margin-top:12px;font-size:14px;color:var(--mute)}
+.key span{display:flex;align-items:center;gap:6px}
+.key b{display:inline-grid;place-items:center;width:18px;height:18px;border-radius:4px;color:#fff;font-size:10px}
+</style>
+<section class="panel" id="p-ubicarte" hidden>
+  <h2>Cómo ubicarte en 30 segundos</h2>
+  <div class="how">
+    <div><strong>1 · La letra es el pasillo</strong><p>Cada stand se llama letra + número. La letra es el pasillo vertical donde está: <span class="ex">D1</span> está en el pasillo D. En el plano, los círculos negros con letra marcan cada pasillo (arriba y a media altura).</p></div>
+    <div><strong>2 · Las avenidas te dicen la altura</strong><p>Los pasillos horizontales tienen nombre y hay letreros colgados. En el salón principal, de arriba a abajo: Av. Poetas, Cronistas, Novelistas y Cuentistas. En el Área Internacional: Av. Ensayistas, Traductores, Editores e Ilustradores.</p></div>
+    <div><strong>3 · El número te dice qué tan lejos</strong><p>En el salón principal los números crecen hacia arriba: D1 está abajo, junto a Av. Cuentistas; D36 está arriba, junto a Av. Poetas. En el Área Internacional crecen hacia abajo: KK2 arriba, KK42 abajo. Los impares van de un lado del pasillo y los pares del otro.</p></div>
+    <div><strong>4 · Tus referencias grandes</strong><p>Penguin Random House (D1), Planeta (E1) y el Fondo de Cultura (F1) son los bloques grandes del centro del salón principal. La UDG (G15) y la UNAM (F15) están arriba, en la zona rosa. El Pabellón de Italia y el Auditorio Juan Rulfo quedan entre los dos salones.</p></div>
+    <div><strong>5 · Si te pierdes</strong><p>Busca el letrero de la avenida más cercana y la letra del pasillo, y ubícalos en el mapa. Hay módulos de información (círculo naranja con “i”) en las dos áreas.</p></div>
+  </div>
+  <div class="key">
+    <span><b style="background:#13844b">▼</b>Entrada</span><span><b style="background:#1b1820;border-radius:50%">D</b>Pasillo</span><span><b style="background:#1f4890">WC</b>Sanitarios</span><span><b style="background:#d48a00;border-radius:50%">i</b>Información</span><span><b style="background:#e9a400;border-radius:50%"></b>Comida</span><span><b style="background:#e8b88c"></b>Salones y foros</span>
+  </div>
+</section>
+
+<style>
+footer{padding:14px max(4vw,14px) 32px;font-size:13px;color:var(--mute)}
+footer a{color:var(--acc)}
+</style>
+<footer>
+  Fuentes: <a href="https://filgdl.expofp.com/">Plano de exhibición FIL 2026</a> y <a href="https://www.fil.com.mx/libros/cata_libros.asp">Catálogo de libros FIL 2026</a>, consultados el 2 de diciembre. Las entradas están marcadas de forma aproximada según el plano oficial. Algunos stands son compartidos o de librerías que revenden: el catálogo indica dónde se vende cada título.
+</footer>
+
+<script>
+// ===== Datos y dibujo del plano (compartido por la guía y la versión impresa) =====
+const RAW = "K48,121.6,57.8,3,6,0;KK2,116.9,182.1,3,7,1;G1,161.8,113.7,15,23,2;C29,244.4,36.8,3,3,2;KK14,116.9,201.1,3,3,1;C7,245.4,112.7,8,6,2;I2,143.4,128.7,8,8,2;H19,150.5,57.8,8,10,0;J48,131.2,57.8,3,6,0;I16,143.4,91.7,8,5,2;LL21,113.9,213.1,3,6,3;LL8,102.1,209.1,7.5,10,3;MM7,94.6,206.1,7.5,13,3;MM2,85.7,182.1,6,16,3;NN8,79.7,191.1,3,3,3;B7,259.9,108.7,6,12,2;C10,256.9,121.7,3,3,1;C12,256.9,118.7,3,3,1;C30,256.9,91.7,3,3,1;D10,238.4,108.7,7,5,2;D12,238.4,91.7,7,17,2;F1,183.5,106.7,15,30,2;J19,125.2,103.7,3,6,0;K6,121.6,127.7,3,3,0;K44,121.6,63.8,3,6,0;I23,134.2,72.8,6,6,0;B21,262.9,78.8,3,3,4;A46,287.5,61.4,3,6,4;F25,192.5,43.8,6,11,0;H31,142.9,23.2,13.4,10,0;FIL Ni\u00f1os,292.2,83.2,53.1,55,5;\u00d1\u00d125,76.7,222.1,3,18,6;Centro de Negocios,43.8,225.3,22.1,32.2,5;Pabell\u00f3n de Italia,218.1,144.9,21.8,31,5;Sal\u00f3n 2,252.3,214.5,11.5,18.1,7;Sal\u00f3n 1,260.5,206.5,11.5,18.1,7;Sal\u00f3n 3,244.1,222.5,11.5,18.1,7;Sal\u00f3n 4,234.9,230.9,12.6,18.1,7;Sal\u00f3n 6,210.3,205.9,13.9,17.8,7;Auditorio Juan Rulfo,217.5,189.9,31.8,17.8,7;Sal\u00f3n de Profesionales,18.8,213.4,23.7,11,7;Sal\u00f3n de Derechos,18.8,224.4,24.4,40.7,8;10FN,305.5,65.8,4,3,9;9FN,305.5,68.8,4,4,9;8FN,305.5,72.8,4,5,9;1FN,291.4,90.4,5,8,9;2FN,291.4,98.4,5,4,9;3FN,291.4,102.4,5,7,9;15FN,309.8,88.9,4,6,9;18FN,319.4,88.9,4.5,7,9;20FN,323.9,101.9,5.3,8,9;2VP,256.2,167.6,8,3,10;3VP,262.2,162.6,6,3,10;4VP,266.7,159.1,4,3,10;6VI,88.7,222.1,4,6,10;6VP,273.7,151.7,5,3,10;Firma de Libros,96.7,222.1,12,6.1,7;Foro de Industria,157.8,222.1,11,8.8,7;Foro Rius,157.8,230.9,11,6.3,7;7VI,112.8,222.1,4,9,10;18VI,95.7,231.2,4,4,10;17VI,95.7,235.2,14,5,10;3VI,88.7,243.2,4,5,10;16VI,95.7,243.2,10,4,10;15VI,105.7,243.2,4,8,10;13VI,95.7,247.2,5,4,10;Libros al gusto,95.7,254.2,14,5,11;Set de Medios TV,142.5,143.9,15.2,4.1,12;Sal\u00f3n de Ilustradores,58.5,257.8,15,7.3,13;\u00d1\u00d12,70.5,224.5,3,12,6;E1,201.8,91.7,15,45,2;Sala de Prensa,272.7,222.9,31.9,14.4,5;6FN,305.4,88.9,4,6,9;Mensajer\u00eda,143,13.2,7,6.2,14;JJ15,136.7,204.1,3,3,1;NN2,79.7,182.1,3,9,3;NN45,85.7,255.2,3,4,3;HH3,157.9,189.1,8,12,6;HH9,157.9,214.1,8,5,6;JJ13,136.7,201.1,3,3,1;JJ17,136.7,207.1,3,3,1;JJ19,136.7,210.1,3,9,1;JJ16,130.8,204.1,3,3,1;JJ18,130.8,207.1,3,3,1;JJ20,130.8,210.1,3,3,1;JJ22,130.8,213.1,3,3,1;JJ24,130.8,216.1,3,3,1;JJ26,130.8,222.1,3,6,1;JJ30,130.8,228.1,3,3,1;JJ32,130.8,231.1,3,3,1;JJ34,130.8,234.1,3,6,1;JJ38,130.8,243.2,3,3,1;JJ40,130.8,246.2,3,3,1;JJ42,130.8,249.2,3,3,1;JJ44,130.8,252.2,3,3,1;JJ46,130.8,255.2,3,4,1;JJ25,136.8,222.1,3,6,1;JJ31,136.8,231.1,3,3,1;JJ33,136.8,234.1,3,3,1;JJ35,136.8,237.1,3,3,1;2VI,88.7,248.2,4,4,10;5VI,88.7,228.1,4,5,10;4VI,88.7,233.1,4,7,10;1VI,88.7,252.2,4,7,10;14VI,100.7,247.2,5,4,10;19VI,99.7,231.2,3,4,10;20VI,102.7,231.2,7,4,10;8VI,112.8,231.1,4,9,10;M13,88.5,123,3,3,2;JJ37,136.8,243.2,3,3,1;JJ39,136.8,246.2,3,3,1;JJ41,136.8,249.2,3,3,1;JJ43,136.8,252.2,3,7,1;NN10,79.7,194.1,3,4,3;NN12,79.7,198.1,3,3,3;NN14,79.7,201.1,3,3,3;NN16,79.7,204.1,3,3,3;NN22,79.7,213.1,3,6,3;NN26,79.7,222.1,3,6,3;NN30,79.7,228.1,3,12,3;MM12,88.7,198.1,3,3,3;NN13,85.7,201.1,3,3,3;NN15,85.7,204.1,3,3,3;NN17,85.7,207.1,3,6,3;NN21,85.7,213.1,3,3,3;NN23,85.7,216.1,3,3,3;MM14,88.7,201.1,3,3,3;MM16,88.7,204.1,3,3,3;MM18,88.7,207.1,3,12,3;NN25,85.7,222.1,3,6,3;NN29,85.7,228.1,3,3,3;NN33,85.7,234.1,3,3,3;NN35,85.7,237.1,3,3,3;LL2,100.7,182.1,9,9,3;MM1,94.7,182.1,6,9,3;LL4,94.7,191.1,15,7,3;MM5,94.6,201.1,7.5,5,3;LL6,102.1,201.1,7.5,8,3;JJ2,123,182.6,10.6,18.1,1;KK9,122.8,207.1,8,12,3;LL1,113.9,182.1,3,10,3;LL11,113.9,198.1,3,15,3;KK8,116.9,192.1,3,3,1;KK12,116.9,198.1,3,3,1;KK16,116.9,204.1,3,3,1;KK18,116.9,207.1,3,6,1;KK22,116.9,213.1,3,3,1;KK24,116.9,216.1,3,3,3;II2,136.7,182.1,9,19,3;II10,139.7,201.1,6,6,3;II12,139.7,207.1,6,6,3;II14,139.7,213.1,6,6,3;II16,139.8,222.1,6,6,3;II18,139.8,228.1,6,6,3;KK13,122.8,222.1,8,5,3;KK15,122.8,227.1,8,13,3;KK26,116.8,222.1,3,6,3;KK30,116.8,228.1,3,3,3;KK32,116.8,231.1,3,3,3;KK34,116.8,234.1,3,6,3;KK38,116.8,243.2,3,3,3;KK42,116.8,249.2,3,10,3;KK19,122.8,243.2,8,6,3;KK21,122.8,249.2,8,7,3;KK25,122.8,256.2,8,3,3;II13,148.8,201.2,3,9,3;II20,139.8,234.1,6,6,3;II33,148.9,234.1,3,6,3;HH21,157.8,237.2,8,3,6;II22,139.8,243.2,6,6,3;II37,148.9,243.2,3,4,3;HH23,157.9,243.2,4,4,3;II24,139.8,249.2,6,6,3;II26,139.8,255.2,6,4,3;HH38,151.9,243.2,3,4,3;II39,148.9,247.2,3,3,3;II41,148.9,250.2,3,3,3;II43,148.9,253.2,3,3,3;II45,148.9,256.2,3,3,3;HH40,151.9,247.2,3,3,3;HH42,151.9,250.2,3,3,3;HH44,151.9,253.2,3,3,3;HH46,151.9,256.2,3,3,3;HH25,157.9,247.2,8,12,3;11FN,291.3,63.7,4,11,9;14FN,291.3,78.7,4,6,9;5FN,305.4,94.9,4,10,9;4FN,305.4,104.9,4,5,9;16FN,309.8,94.9,4,15,9;Oficina de montaje,113.9,160.8,6.4,5,15;NN31,85.7,231.1,3,3,3;K28,121.6,91.7,3,6,0;A2,287.5,136.2,3,3,4;A42,287.5,67.4,3,6,4;A36,287.5,73.4,3,9,4;A34,287.5,82.4,3,3,4;A30,287.5,91.3,3,6,4;A26,287.5,97.3,3,6,4;A22,287.5,103.3,3,6,4;A20,287.5,109.3,3,3,4;A18,287.5,112.3,3,3,4;A10,287.5,115.3,3,12,4;A4,287.5,127.3,3,9,4;A15,272.2,57.8,10,15,4;A13,272.2,72.8,10,6,4;A11,272.2,78.8,10,9,4;A7,272.2,91.7,10,19,4;A5,272.2,110.7,10,10,4;A1,272.2,120.7,10,16,4;B48,268.7,57.8,3,6,4;B46,268.7,63.8,3,3,4;B44,268.7,66.8,3,3,4;B40,268.7,69.8,3,6,4;B32,268.7,75.8,3,12,4;B28,268.7,91.7,3,6,2;B18,268.7,106.7,3,6,2;B16,268.7,112.7,3,3,2;B14,268.7,115.7,3,3,2;B10,268.7,118.7,3,6,2;B2,268.7,124.7,3,12,2;B52,262.7,43.2,9,10,16;B35,262.9,57.8,3,3,2;B31,262.9,60.8,3,6,2;B23,262.9,66.8,3,12,4;B17,262.9,81.8,3,6,4;C40,256.9,57.8,6,3,2;G31,168.2,28.3,4,5,0;H30,161.2,23.3,7,10,0;J64,128.7,30.2,9,3,0;C38,256.9,60.8,6,7,2;C36,256.9,67.8,6,6,2;C34,256.9,73.8,6,5,2;C32,256.9,78.8,6,9,2;B11,259.9,91.7,6,17,4;B1,259.9,120.7,6,16,1;C28,256.9,94.7,3,3,1;C24,256.9,97.7,3,6,1;C22,256.9,103.7,3,3,1;C18,256.9,106.7,3,6,1;C16,256.9,112.7,3,3,1;C14,256.9,115.7,3,3,1;C6,256.9,124.7,3,6,1;C2,256.9,130.7,3,6,1;C21,241.4,45.8,6,9,2;D36,238.4,42.8,3,12,2;D30,238.4,57.8,3,9,2;C15,241.4,57.8,12,30,2;D28,238.4,66.8,3,3,2;D26,238.4,69.8,3,3,2;D24,238.4,72.8,3,3,2;D22,238.4,75.8,3,3,2;C9,245.4,91.7,8,21,2;C5,245.4,118.7,8,5,2;C3,245.4,123.7,8,8,2;C1,245.4,131.7,8,5,10;D8,238.4,113.7,7,6,2;D6,238.4,119.7,7,5,2;D2,238.4,124.7,7,12,2;E26,220.1,36.8,8,12,2;D23,228.1,36.8,7,18,2;E24,220.1,48.8,8,6,2;E14,220.1,57.8,7,30,2;D21,227.1,57.8,8,5,10;D19,227.1,62.8,8,6,10;D17,227.1,68.8,8,6,10;D15,227.1,74.8,8,6,10;D13,227.1,80.8,8,7,10;D1,220,91.7,15,45,2;F26,201.8,36.8,7,12,0;E23,208.8,36.8,8,18,2;F18,201.9,57.8,8,16,2;F14,201.8,73.8,8,14,2;E21,209.8,57.8,7,5,2;E19,209.8,62.8,7,10,10;E13,209.8,72.8,7,15,2;J27,125.2,91.7,3,6,0;M18,100.3,91.7,6,5,2;M20,100.3,69.7,6,18,2;M41,88.5,72.6,3,3,2;Set de Medios Radio,208.7,144,8.9,4.1,12;Registro,83.4,265.3,8.1,3.1,17;Pre-registro,100.4,265.2,5.1,3.1,17;Informaci\u00f3n 2,250.1,32.7,3.3,1.6,18;Informaci\u00f3n 3,141.5,160.6,3.3,1.6,18;Informaci\u00f3n 4,119.4,265.2,3.3,1.6,18;Informaci\u00f3n 1,269,182,3.3,1.6,18;JJ14,130.8,201.1,3,3,1;1VP,254.3,166,4,4,10;L27,106.9,91.7,3,6,2;L28,112.6,91.7,3,6,10;K27,115.6,91.7,3,6,2;M19,88.5,110.2,3,3,2;Sal\u00f3n E. Gonz\u00e1lez Mart\u00ednez,50.7,178.4,18.3,35,7;M39,88.5,75.6,3,3,2;M35,88.5,78.6,3,6,2;M29,88.5,84.6,3,9,2;M27,88.5,93.6,3,3,2;M25,88.5,96.6,3,3,2;M21,88.5,99.6,3,6,10;M17,88.5,113.2,3,3,2;M15,88.5,116.2,3,3,2;I1,131.1,91.7,9,45,2;H8,161.8,91.7,7.5,22,2;F13,183.5,91.7,15,9,2;L39,106.9,69.7,3,6,0;L46,112.6,60.8,3,6,0;J47,125.2,57.8,3,6,0;J58,131.2,36.8,4.5,9,0;I26,143.5,57.8,7,6,0;G15,161.8,57.8,15,30,0;H26,161.8,36.8,7.5,13,0;I28,143.5,36.8,7,18,0;G30,183.5,36.8,9,8,0;F23,183.5,57.8,15,5,0;J55,125.2,45.8,3,3,0;J51,125.2,48.8,3,6,0;I35,135.7,36.8,4.5,9,0;I31,131.2,45.8,9,9,0;H27,150.5,36.8,8,9,0;H23,150.5,45.8,8,9,0;H24,161.8,49.8,7.5,5,0;G25,169.3,36.8,7.5,18,0;F31,192.5,36.8,6,7,0;L37,106.9,75.7,3,3,0;L35,106.9,78.7,3,3,0;L33,106.9,81.7,3,3,0;L42,112.6,66.8,3,6,0;L40,112.6,72.8,3,3,0;L36,112.6,75.8,3,6,0;L32,112.6,81.8,3,6,0;K45,115.6,60.8,3,6,0;K41,115.6,66.8,3,6,0;K39,115.6,72.8,3,3,0;K35,115.6,75.8,3,6,0;K31,115.6,81.8,3,6,0;K38,121.6,69.8,3,9,0;K36,121.6,78.8,3,3,0;K32,121.6,81.8,3,6,0;J45,125.2,63.8,3,3,0;J43,125.2,66.8,3,3,0;J39,125.2,69.8,3,6,0;J31,125.2,75.8,3,12,0;J46,131.2,63.8,3,3,0;J42,131.2,66.8,3,6,0;J40,131.2,72.8,3,3,0;J38,131.2,75.8,3,3,0;J36,131.2,78.8,3,3,0;J34,131.2,81.8,3,3,0;J32,131.2,84.8,3,3,0;I29,134.2,57.8,6,7,0;I25,134.2,64.8,6,8,0;I19,134.2,78.8,6,9,0;I22,143.5,63.8,7,10,0;I20,143.5,73.8,7,8,0;I18,143.5,81.8,7,6,0;H17,150.5,67.8,8,9,0;H15,150.5,76.8,8,11,0;F15,183.5,62.8,15,25,0;M11,88.6,130.1,4,3,10;M9,88.6,133.1,4,3,10;M7,88.6,136.1,4,7,10;M5,92.6,140.1,4,3,10;M3,96.6,140.1,4,3,10;M1,100.6,140.1,5,3,10;M12,100.3,96.7,6,14,2;M10,100.3,110.7,6,6,2;M2,100.3,122.7,6,14,2;L25,106.9,97.7,3,3,2;L19,106.9,100.7,3,9,2;L17,106.9,109.7,3,3,2;L15,106.9,112.7,3,3,2;L11,106.9,115.7,3,6,2;L7,106.9,121.7,3,6,2;L5,106.9,127.7,3,3,2;L1,106.9,130.7,3,6,2;L24,112.6,97.7,3,6,2;L22,112.6,103.7,3,3,2;L20,112.6,106.7,3,3,2;L18,112.6,109.7,3,3,2;L14,112.6,112.7,3,6,2;L10,112.6,118.7,3,6,2;L8,112.6,124.7,3,3,2;L2,112.6,127.7,3,9,2;K23,115.6,100.7,3,3,2;K17,115.6,103.7,3,9,2;K15,115.6,112.7,3,3,2;K13,115.6,115.7,3,3,2;K9,115.6,118.7,3,6,2;K7,115.6,124.7,3,3,2;K1,115.6,130.7,3,6,2;K24,121.6,97.7,3,6,0;K16,121.6,103.7,3,12,0;K12,121.6,115.7,3,6,0;K10,121.6,121.7,3,3,0;K8,121.6,124.7,3,3,0;J23,125.2,97.7,3,6,0;J15,125.2,109.7,3,6,0;J11,125.2,115.7,3,6,0;J7,125.2,121.7,3,6,0;J1,125.2,127.7,3,9,0;I10,143.4,96.7,8,14,10;H9,151.4,91.7,7,16,2;I4,143.4,110.7,8,18,2;H7,151.4,107.7,7,6,2;H1,151.4,113.7,7,23,2;G11,169.3,91.7,7.5,11,2;G7,169.3,102.7,7.5,11,2;G12,183.5,100.7,7.5,6,2;F11,191,100.7,7.5,6,10;7FN,305.5,77.8,4,5,9;V3-2,200.2,153.6,5,10,10;Cat\u00e1logo de Ilustraci\u00f3n,66.5,251.7,6.9,6.2,20;B22,268.7,103.7,3,3,2;B24,268.7,97.7,3,6,2;D16,238.4,78.8,3,9,2;M8,100.3,116.7,6,6,2;C25,241.4,39.8,6,6,2;F22,201.8,48.8,7,6,0;Oficina de log\u00edstica,225.8,226.8,10.7,7.9,15;Transporte gratuito FIL,223.4,275.1,5.4,3.1,19;9VI,112.8,243.2,4,5,10;HH5,157.9,201.1,3,3.3,6;II1,148.8,182.2,6,19,3;HH14,151.8,201.2,3,9,3;II19,148.8,210.2,6,9,3;KK6,116.9,189.1,3,3,1;KK10,116.9,195.1,3,3,1;JJ29,136.8,228.1,3,3,1;KK40,116.8,246.2,3,3,3;G26,183.5,44.8,9,10,0;L50,112.6,36.8,6,18,0;M43,88.5,63.6,3,6,10;K25,115.6,97.7,3,3,2;K5,115.6,127.7,3,3,2;LL7,113.9,192.1,3,6,3;13FN,291.3,74.7,4,4,9;19FN,319.4,95.9,4.5,14,9;5VP,269.3,155.5,6,3,10;L31,106.9,84.7,3,3,0;J57,125.2,36.9,3,9,0;K52,121.6,51.8,3,3,0;K54,121.6,48.8,3,3,0;K56,121.6,45.8,3,3,0;K58,121.6,42.8,3,3,0;K60,121.6,36.8,3,6,0;10VI,112.8,248.2,4,11,10;HH7,157.9,207.6,8,6.5,3;HH23A,161.9,243.2,4,4,6;K2,121.6,130.7,3,6,0;HH5A,157.9,204.4,3,3.3,6;Foro FIL,295.4,159.7,53.9,68.7,5;II25,148.9,222.1,3,3,6;GG2,165.9,182.1,3,3,6;GG7,171.8,187,3,3,6;GG4,165.9,185.1,3,3,6;GG6,165.9,188.1,3,3,6;GG9,171.8,190,3,3,6;GG13,171.8,196,3,3,6;GG15,171.8,199,3,3,6;GG17,171.8,202,3,3,6;GG21,171.8,208,3,3,6;GG23,171.8,211,3,3,6;GG25,171.8,214,3,6,6;GG10,165.9,194.1,3,4,6;GG1,171.8,178,3,3,6;GG8,165.9,191.1,3,3,6;GG12,165.9,198.1,3,3,6;GG14,165.9,201.1,3,3,6;GG16,165.9,204.1,3,3,6;GG18,165.9,207.1,3,3,6;GG20,165.9,210.1,3,3,6;GG29,171.8,225.2,3,3,6;GG31,171.8,228.2,3,3,6;GG33,171.8,231.2,3,3,6;GG39,171.8,243.2,3,3,6;FC1,165.9,243.2,3,16,6;GG34,165.8,237.2,3,3,6;HH32,151.9,231.1,3,3,6;HH34,151.9,234.1,3,3,6;\u00d1\u00d11,76.7,182.1,3,3,6;\u00d1\u00d15,76.7,188.1,3,3,6;\u00d1\u00d13,76.7,185.1,3,3,6;\u00d1\u00d17,76.7,191.1,3,3,6;\u00d1\u00d19,76.7,194.1,3,4,6;\u00d1\u00d111,76.7,198.1,3,3,6;\u00d1\u00d113,76.7,201.1,3,3,6;\u00d1\u00d115,76.7,204.1,3,3,6;\u00d1\u00d117,76.7,207.1,3,3,6;\u00d1\u00d119,76.7,210.1,3,3,6;\u00d1\u00d123,76.7,216.1,3,3,6;NN18,79.7,207.1,3,3,6;\u00d1\u00d110,69.5,245.7,4,6,6;\u00d1\u00d137,76.7,243.2,3,16,6;NN38,79.7,243.2,3,16,6;NN37,85.7,243.2,3,3,6;NN39,85.7,246.2,3,3,6;NN43,85.7,252.2,3,3,6;HH26,151.9,222.1,3,3,6;HH28,151.9,225.1,3,3,6;HH30,151.9,228.1,3,3,6;NN11,85.7,198.1,3,3,3;HH1,157.9,182.1,8,7,3;GG3,171.8,181,3,3,6;GG5,171.8,184,3,3,6;GG37,171.8,237.2,3,3,6;GG43,171.8,249.2,3,3,6;II31,148.9,231.1,3,3,6;\u00d1\u00d121,76.7,213.1,3,3,6;NN20,79.7,210.1,3,3,6;NN41,85.7,249.2,3,3,6;GG11,171.8,193,3,3,6;GG19,171.8,205,3,3,6;GG22,165.9,213.1,3,6,6;GG35,171.8,234.2,3,3,6;HH36,151.9,237.1,3,3,6;II27,148.9,225.1,3,3,6;II29,148.9,228.1,3,3,6;GG41,171.8,246.2,3,3,6;GG45,171.8,252.2,3,3,6;Taller 10-12,292.2,114.7,4,21.4,22;Taller 10-12 b,305.5,121.6,4,14.4,22;Taller 7-9 b,310,121.6,4,14.4,22;Taller 7-9,320.2,114.5,4,21.4,22;Taller 3-6 b,323.9,88.9,5.3,13.1,22;Foro FIL Ni\u00f1os,325.7,114.4,20.7,29.2,23;Taller 3-6,336.2,95.5,4,12.7,22;Taller espont\u00e1neo,305.5,114.6,8.5,7,22;Taller 0-2,336.2,88.9,4,6.6,22;Comala de Juan Rulfo,205.2,153.6,6,10,12";
+const DIR = `K48	Ítaca, Librería|Logos Gdl, Librería|Mendoza, Librería|Sabiduría Antigua
+KK2	Volcana, Lugar común
+G1	Adriana Hidalgo Editora|Alamut|Alba Ediciones|Alfabeto|Amanuta|Anagrama|Arkano Books|Arpa Editores|Artifex|Bella Varsovia, La|Bibliópolis|Catalonia, Editorial|Catapulta|Catarata|Chinmayam Ediciones|Circe|Contra|Corimbo|Del Nuevo Extremo|Dharma Books|Dojo Ediciones|Dolmen Editorial|Efe Eme|Eleftheria|Feltrinelli|Fútbol de libro|Gaia Ediciones|Galera, La|Gatopardo Ediciones|Grano de mostaza, El|Gribaudo|Hoja de lata|Impedimenta|Inner Traditions|Invisibles, Ediciones|Kakao Books|KIER, Editorial|Kokinos|Kómikids|Lain|Libros del Asteroide|Libros del Kultrum|Llave Ediciones, La|MACBA|Mack Books|Maeva|Mediterránia|Metabolic Press|Mosquito Books|Navona|NED Ediciones|NEO|Neo Person|Nórdica|Now Books|NubeOcho|Océano ámbar|Océano de México, Editorial|Océano El lado oscuro|Océano Exprés|Océano Gran Travesía|Océano Historias gráficas|Océano Hotel de las letras|Océano Idiomas|Océano Travesía|Página Azul|Patio|Peace of God E.U.|Periférica|Periférica Errata Naturae|Plataforma Editorial|Rayo verde|Renacer|Rigden Institut Gestalt|Satori|Siglantana|SRF|Viso, Ediciones El|Whitaker House
+C29	Libro Traficantes
+KK14	Concreto Editorial|Criatura Editora|Fiordo Editorial|Omnívora Editora|Pollera Ediciones, La|Riada. Editoriales de Argentina, Chile y Uruguay
+C7	Grupo Ático Edición y Distribución
+I2	Almadía, Editorial|Era, Ediciones
+H19	Colegio de la Frontera Norte, El|Colegio de Michoacán, El|Facultad Latinoamericana de Ciencias Sociales México FLACSO
+J48	Asunto Impreso|Cigarra, Editorial La|DocumentA/Escénicas|Hacerse de Palabras|Hekht|Interzona|Katakrak|Libros UNA|Lom Ediciones|Marca Editora, La|Marea Editorial|Mármol-Izquierdo Editores|Milagro, Ediciones El|Pólvora Editorial|Prometeo Editorial|RGC Ediciones|Tinta Limón|Tinta Roja|Traficantes de Sueños|Tucán de Virginia, El|Virus Editorial
+I16	Algar Editorial|Babidi-Bu|CCS, Editorial|Cifuentes, Distribuciones|Dextra|Síntesis, Editorial|Universitat de Barcelona
+LL21	Asociación de Editoriales Universitarias de Colombia - ASEUC|Universidad Tecnologica de Pereira UTP
+LL8	Blume|Isthar Ediciones|Librero IBP|Marin, Distribuidora|Pasado y Presente|Pirata, Editorial El|Profit Editorial|Redbook Ediciones|Reino de Cordelia|Siren Books|Versátil, Ediciones
+MM7	Biblos, Editorial|Corpus Editorial y Distribuidora|Del Naranjo|Didot, Ediciones|Fundación Argentina para la Promoción de Inversiones y Comercio Internacional|Grupal Logística y Distribución|Grupo Claridad|Maipue|Marea Editorial|Marpa Ediciones|Muriel Bertolini Moura|Nido de Vacas Ediciones|Petreles, Editorial|Somos Freelancers, Editorial|Sun Rice
+MM2	Alquimia Producciones Limitada|Asociación de Ilustradores Profesionales LIJ de Chile|Azafrán, Editorial|Banda Propia editoras|CANOPUS Editorial Digital - Ebooks Patagonia|Capitán Cianuro Editor|Claraboya Ediciones|Desastre Natural Ediciones|Descontexto Editores|ProChile|Ediciones Metales Pesados|Ekaré Sur, Ediciones|Empresa Editora Zig-Zag|Enhorabuena Editorial|Huatulame, Editorial|Hueders, Editorial|Humita Diseño|Imbunche Ediciones|Invertido Ediciones|Komorebi Ediciones|Le Monde Diplomatique - Edición Chilena|Libros del Amanecer|LOM Ediciones|Penguin Random House Chile|Perras Palabras, Editora|PUCV, Ediciones|Tintapujo, Editorial|Trébol Ediciones|UC, Ediciones|Universidad San Sebastián
+NN8	Frailejón Editores
+B7	App|Ballon|BOLDLETTERS|Despertaferro|Esfera de los Libros|Funambulista|J de J Editores|Madre Editorial|Pons|Ríos de Tinta|Usborne
+C10	Literalmx, Librería Virtual - GDL Edita|Paraíso Perdido, Editorial|Ponle Acento|sintitulo|Tulipes, Editorial
+C12	Autores Independientes
+C30	Casa Editorial Espina Dorsal|Gremio de Editores de Guadalajara|Literalia / Puente Poesía|Mantis Editores|Salto Mortal, Editorial|Tedium Vitae Editorial
+D10	Tinta y Libro (Libros del Zorro Rojo y otros)
+D12	Axial|Colofón|Dejavu, Ediciones|Ekaré, Ediciones|Flamboyant|Galaxia Gutenberg|Herder|Libros de Sawade|Lóguez Ediciones|Mestas Ediciones|Montesinos|Morata, Ediciones|Narcea Ediciones|Olañeta Editor|Otra H, La|Páginas de Espuma|Piel de Zapa|Pre-Textos, Editorial|Prekop, Editorial|Sentir, Editorial|Taugenit|Tramuntana|Trotalibros Editorial|Trotta|Valdemar|Viejo Topo, El
+F1	Fondo de Cultura Económica - Educal
+J19	Consejo Estatal para las Culturas y las Artes de Chiapas|Secretaría de Educación del Estado de Chiapas|Universidad Autónoma de Chiapas|Universidad Autónoma de Ciencias y Artes de Chiapas
+K6	Vidalibros Distribuidora Cristiana
+K44	Asociación de Libreros de Guadalajara
+I23	Soluciones Bibliográficas
+B21	Menique Ediciones
+A46	Club de Lectores|Correo del Maestro|Edilar|RedMagisterial
+F25	CETYS Universidad|Colegio de Morelos, El|Red Nacional Altexto|Universidad Autónoma de Chihuahua|Universidad Autónoma de Yucatán|Universidad Autónoma de Zacatecas|Universidad Autónoma del Estado de Baja California|Universidad Autónoma del Estado de Morelos|Universidad de Guanajuato|Universidad de Sonora|Universidad Pedagógica Nacional|UPAEP, Editorial
+H31	ITESO|Pontificia Universidad Javeriana|Promoción de la cultura y la educación superior del bajío AC|Universidad Iberoamericana|Universidad Iberoamericana Ciudad de México|Universidad Iberoamericana Puebla|Universidad Iberoamericana Torreón
+ÑÑ25	Albatros Media|Bloomsbury Publishing|Combined Book Exhibit|Ingram Content Group
+10FN	Needobooks - FIL Niños
+9FN	Multimedia Educativa, Editorial - FIL Niños
+8FN	Picarona Infantil - FIL Niños
+1FN	Planeta, Editorial - FIL Niños - Disney
+3FN	Carlos Fuentes, Librería (UDG) - FIL Niños
+15FN	UNICEF - FIL Niños
+18FN	VR Editoras - FIL Niños
+20FN	IKEA México
+2VP	Volaris
+3VP	IKEA México
+4VP	Laboratorios Sophia
+6VI	Instituto Confucio de la Universidad de Guadalajara
+6VP	Gobierno de Guadalajara
+7VI	Citlali Joyas
+18VI	Federación Estudiantil Universitaria
+17VI	Multimedios
+3VI	Nawuales Artesanías
+16VI	MEGA
+15VI	Skeelo
+13VI	Yo Amo Zapopan
+ÑÑ2	Bloomsbury Publishing|Combined Book Exhibit|IngramSpark|Vista Higher Learning
+E1	Grupo Planeta (Planeta, Booket, Paidós, Seix Barral, Destino, Tusquets, Crítica, Ariel…)
+6FN	Océano de México, Editorial - FIL Niños
+JJ15	Lecturas Comfama|Rey Naranjo Editores
+NN2	Cámara Costarricense del Libro / EDUPUC|Tribu Literaria|Uruk Editores
+NN45	LEF Ediciones
+HH3	Abc Melody|Albin Michel|Amaterra|Bayard|Beaux-Arts de Paris Éditions|Calmann-Lévy|Casterman|CNRS Éditions|Delcourt|Dunod / Armand Colin|Éditions de L'Observatoire|Éditions de la Villette|Éditions des Équateurs|Éditions EHESS|Éditions JC Lattès / Le Masque|Emmanuelle Collas|Eyrolles|Flammarion|France Livre (Pabellón de Francia)|Gallimard|Gallimard Jeunesse|Glénat|Hachette Livre|Hermann|Kilowatt|L'école des loisirs|Larousse|Le Seuil / Verso|Libella|Mediatoon (Dargaud, Dupuis, Le Lombard, Kana…)|Milan|Passés composés|Père Fouettard|Presses de Sciences Po|Presses universitaires de France|Terre Neuve Éditeurs
+HH9	Bologna Children's Book Fair
+JJ13	NubeOcho (Planet 8 Group)
+JJ17	Alboroto / Ojoreja
+JJ19	Libros del Zorro Rojo
+JJ16	Niño Editor
+JJ18	Limonero
+JJ20	Calibroscopio Ediciones|Tres Tigres Tristes
+JJ22	Amanuta, Editorial
+JJ24	Iamiqué, Ediciones
+JJ26	LuaBooks
+JJ30	Lecturita Ediciones|Libre Albedrío, Editorial
+JJ32	Leetra
+JJ34	Babel Libros|Ekaré, Ediciones
+JJ38	Cataplum Libros|Fundación Círculo Abierto|Mónimo Ediciones
+JJ40	Diego Pun Ediciones - Capital libros
+JJ42	Clic Editoras|Liebre, Ediciones|Una Casa de Cartón
+JJ44	Presencia Latinoamericana
+JJ46	Cosworth Publishing / Espacio de inclusión|Wallawisa – Biodiversidad y Humanidad
+JJ25	Gerbera Ediciones
+JJ31	Tutifruti Editorial
+JJ33	Arte a Babor|Bonita Ediciones, La
+JJ35	Vaso Roto
+2VI	Right Position, The
+5VI	ETN Turistar Lujo
+4VI	Algarabía, Editorial
+1VI	Consejo de la Comunicación
+14VI	Fundación BS
+19VI	Letras Libres
+20VI	Radio UDG / Universidad de Guadalajara
+8VI	Heraldo Media Group, El
+M13	Souvenir FIL
+JJ37	Imaginador, Editorial
+JJ39	Pijama Books|Triqueta Editora
+JJ41	Menique Ediciones|Muñeca de Trapo, Editorial
+JJ43	MozaicoPress Distribuidores
+NN10	Phidal
+NN12	Asociación Internacional de Escritores por el Mundo
+NN14	Universidad de San Carlos de Guatemala
+NN16	Ruxue International Media
+NN22	Asociación Gremial de Editores de Guatemala AGEG
+NN26	Taylor & Francis (CRC Press, Routledge)|Correo de la UNESCO
+NN30	Pabellón de EE. UU. (USA Pavilion)|Albatros Media|Bloomsbury Publishing|Combined Book Exhibit|Ingram Content Group|IngramSpark|Simon and Schuster|Vista Higher Learning
+MM12	Asunto Impreso|DocumentA/Escénicas|Hacerse de Palabras|Hekht|Iberoamericana Vervuert|Interzona|La Cigarra|Libros UNA|Lom Ediciones|Marca Editora, La|Marea Editorial|Mármol-Izquierdo Editores|Milagro, Ediciones El|Pólvora Editorial|Prometeo Editorial|RGC Ediciones|Tricicla Cooperativa, La|Tucán de Virginia, El
+NN13	Pathfinder Press
+NN15	Embajada de la República Dominicana
+NN17	Cinco Books
+NN21	LUDO+ Internacional
+NN23	Éxitos Ilimitados
+MM14	Bonilla Artigas Editores|SB Editorial
+MM16	Grupo Greha: Bruno Visconti
+MM18	Uruguay - Dirección Nacional de Cultura
+NN25	Krismar Educación
+NN29	Bestiario Editorial
+NN33	Grupo Cultural Lizma
+NN35	Cuéllar Ayala, Editorial
+LL2	Colombia - Biblioteca Nacional de Colombia|Ministerio de las Culturas, las Artes y los Saberes
+MM1	CESA|Pontificia Universidad Javeriana|Siglo - Editoriales Académicas y Universitarias de Colombia|Universidad del Rosario, Editorial|Universidad El Bosque|Universidad Externado de Colombia
+LL4	Sótano, Librerías El
+MM5	Abya Yala, Editorial|Alectrión, Editorial|Andarele Casa Editorial|Ángel Editor, El|Cámara Ecuatoriana del Libro|Conejo, Editorial El|Fakir, El|Farolero Ediciones, El|FLACSO Ecuador, Editorial|Fundación Cultural Edgar Palacios|EDINUN, Ediciones|Nevermore Editorial|Taller Cultural Retorno
+LL6	Brazilian Book Chamber (Pabellón de Brasil)
+KK9	Almuzara México|Almuzara, Editorial|Arcopress|Ayurveda, Ediciones|Berenice|Cántico, Editorial|Erasmus|Guadalmazán|HarperCollins Ibérica|HarperKids Ibérica|Hilo de Ariadna, El|Kairós, Editorial|Lea|LID Editorial|Mascarón de Proa|Nirvana Libros|Ob Stare|Obelisco, Ediciones|Picarona|Pinolia|Sekotia|Sirio, Editorial|Tapiz del Unicornio y Kun, El|Toromítico
+LL1	Ministerio de Cultura del Perú
+LL11	Grupo Sin Fronteras, Editorial|Universidad Adventista del Plata|Universidad Antonio Nariño|Universidad Cooperativa de Colombia|Universidad de los Andes|Universidad del Norte|Universidad del Valle|Universidad Distrital Francisco José de Caldas|Universidad Nacional Abierta y a Distancia|Universidad Nacional de Colombia
+KK8	AZ Editora
+KK12	Ampersand|Godot
+KK16	Lenguaraz Distribuye
+KK18	Pujol Amadó
+KK22	Serapis
+KK24	Más Libros, Distribuidora Editorial
+II2	Acali Serveis Editorials|Albur / Libros del Zorro Rojo|Artcombo, Editorial|ArtsLibris|Babulinka Books|BMC Edicions|Centre de Pastoral Litúrgica|Cinco Tintas|Coco Books|Diéresis, Editorial|Eccomi, Editorial|Edebé Educación|Flamboyant, Editorial|Futurbox Project|Cataluña - Catalan Arts Books|Juventud, Editorial|Marcombo, Editorial|Open Books Editorial|Profit y Amat Editorial|Reverté, Editorial|RM, Editorial|Sentir, Editorial|Vicens Vives, Editorial|Zahorí Books
+II10	A Fin de Cuentos Editorial|Astiberri|Bonito Editorial|Consonni ediciones|Desclée de Brouwer, Editorial|Elkar Argitaletxeak|Erein, Editorial|Fulgencio Pimentel|Gremio de Editores de Euskadi|Grupo de Comunicación Loyola|Maceda Distribución de Libros|Saldaña, Ediciones|Txalaparta, Editorial|Universidad del País Vasco
+II12	Asociación de Editores de Revistas Culturales de España (ARCE)|Fondo de Cultura Económica de España
+II14	Boletín Oficial del Estado|Consejo Superior de Investigaciones Científicas (CSIC)|Consello da Cultura Galega|Diputación de Sevilla, Editorial|Fundación CENTRA|Fundación San Millán de la Cogolla - Cilengua|Universitat Jaume I|Universitat Rovira i Virgili|Universidade da Coruña|UCOPress Universidad de Córdoba|UMA Editorial (Universidad de Málaga)|UNED|Unión de Editoriales Universitarias Españolas UNE|Universidad Autónoma de Barcelona|Universidad de Alcalá, Editorial|Universidad de Almería, Editorial|Universidad de Burgos|Universidad de Cádiz|Universidad de Cantabria, Editorial|Universidad del País Vasco|Universidad Francisco de Vitoria|Universidad Pontificia Comillas|Universidad Pública de Navarra|Universidad San Jorge, Ediciones|Universidade de Vigo|UPM Press
+II16	Calacán libros|Libros del Ko|Medulia Editorial|Xunta de Galicia
+II18	CLASA, Grupo / Latinbooks
+KK13	Agencia Andaluza de Instituciones Culturales|Athenaica Ediciones|Innovación y cualificación|Magina, Ediciones|Paseo Editorial, El|Sewing Box, The|Wabi Sabi Investments
+KK15	BookUp GDL (libros en inglés: Penguin, Simon & Schuster, Disney, DC, Bloomsbury, Picador y 140 sellos más)|TarcherPerigee
+KK26	Plutón Ediciones
+KK30	SEPRECOM / Coleccionables
+KK32	Arqueología Mexicana / Relatos e Historias en México
+KK34	Empowering Latino Futures
+KK38	Eneida Editorial
+KK42	Tarots del Mundo
+KK19	Edimat Libros
+KK21	Dijuris.com|Librántida|Ubijus Editorial
+KK25	Nitro/Press, Editorial
+II13	Hemybooks
+II20	Pabellón de Taiwán (Locus, Gaea Books, CommonWealth Education y otros)
+II33	Multilibros, Editora y Distribuidora
+HH21	Penguin Random House Cómic|Distrito Manga|Reservoir Books|Salamandra Graphic
+II22	Pabellón de Japón (Kodansha, Kadokawa, Fundación Japón…)|Adriana Hidalgo|Consonni|Elefanta Editorial|Impedimenta|Libros del Zorro Rojo|Quaterni|Reservoir Books|Satori|Seix Barral|Sexto Piso|También El Caracol
+II37	Sargantana, Grupo Editorial
+HH23	Calixta Editores
+II24	Centauros Video
+II26	Wizzdom
+HH38	Entre Mundos|PEN Club de Puerto Rico Internacional|Pulpo
+II39	Crisher BPO|Letras con Propósito
+II41	Taller Leñateros
+II43	Altamarea|Barlin Libros
+II45	Cámara Cubana del Libro|CITMATEL
+HH40	AACHE Ediciones de Guadalajara|Celya Editorial|Chamán Ediciones|Castilla-La Mancha (Junta y Gremio de Editores)|Cuarto Centenario, Editorial|Dyskolo, Ediciones|Fagus Editorial|Itineraria Editorial|Palabras del Candil, Editorial|Principia editorial|Serendipia Editorial
+HH42	México Aprende Leyendo
+HH44	Ideas para Educar
+HH46	Jus Libreros y Editores
+HH25	China National Publications Import and Export (Pabellón de China)
+11FN	Ferrero de México
+14FN	Fomento Cultural Banamex
+5FN	Planeta, Editorial - FIL Niños - Disney
+4FN	Gonvill, Librerías - FIL Niños
+16FN	Winbook - FIL Niños
+NN31	Carambuco Ediciones
+K28	Universidad Autónoma de San Luis Potosí
+A2	Pegaso, Distribuidora de Libros
+A42	Multimedia Educativa, Editorial
+A36	Great Moments Publishing
+A34	Edebé Ediciones Internacionales
+A30	CIDCLI
+A26	Kalandraka Editora
+A22	Naranjo, Ediciones El|Petra Ediciones
+A20	VR Editoras - Auzou
+A18	Morenike, Editorial
+A10	Combel Editorial
+A4	Multicómic
+A15	Lexus
+A13	Ravensburger de México
+A11	Boek de México|Delfín Editorial|Norma Editorial
+A7	Winbook
+A5	Advanced Marketing (Silver Dolphin, YoYo Books)
+A1	SM de Ediciones
+B48	Diako ABC
+B46	Jugar para crecer
+B44	Juegos Maldón
+B40	Fantástico Cómic
+B32	Novelty Corp de México
+B28	Amtalai Publishers
+B18	Utrilla, Editorial
+B16	Arquitónica
+B14	Librofutbol.com
+B10	Repertorio Macdowell
+B2	Lectorum
+B52	Casa de la Educadora, La
+B35	Leyenda, Ediciones
+B31	Literato, Grupo Editorial
+B23	Dreams Art
+B17	Leetra|TakaTuka|Zahorí Books
+C40	Caligrafix
+G31	Instituto Electoral del Estado de Guanajuato
+H30	Instituto Electoral y de Participación Ciudadana de Jalisco
+J64	Suprema Corte de Justicia de la Nación
+C38	Devir México
+C36	Unidad de Servicio Social
+C34	Paidotribo México, Editorial
+C32	Gato de Hojalata, El / Penguin Random House|Guadal, Editorial|Guadalx
+B11	Edelvives México
+B1	Sexto Piso, Editorial
+C28	Trilce Ediciones
+C24	Nadie distribuye
+C22	Perseguidor Libros y Servicios, El
+C18	Narratio Aspectabilis
+C16	Todo Poesía
+C14	Proyección Literaria
+C6	Cifra Editorial, La|Especial Taller, Edición|Impronta Casa Editora|Typotaller Ediciones
+C2	Arlequín Editorial y Servicios|Página Seis, Editorial
+C21	Comercializadora ORC
+D36	Ser Editorial
+D30	Grupo Papelero Gabor
+C15	Gandhi, Librerías
+D28	Casa de las palabras
+D26	Pura Pinche Fortaleza Cómics
+D24	Ecoval Ediciones
+D22	Algoritmo 524|Brown Buffalo Press|Llaves y letras|Mito Distribuidora|Victoria Literaria
+C9	Kamite, Editorial
+C5	Polilla librería|Bellaterra Edicions|Caja Negra Editora|Cebra, Ediciones La|Continta Me Tienes|Ediciones Comisura|U-Tópicas
+C3	Akal México, Ediciones
+C1	Fomento Cultural Banamex
+D8	Groppe Libros
+D6	Duomo Ediciones|Edhasa|Errata naturae|Hidra, Editorial|Koan|LadoLibro|Shackleton books|Tránsito, Editorial
+D2	Siglo XXI Editores
+E26	Panini México, Editorial
+D23	Cita a Ciegas con un Libro
+E24	Jofer, Ediciones
+E14	Urano World
+D21	Secretaría de Cultura de Jalisco
+D19	Ayuntamiento de Tlajomulco
+D17	Log-On Brands México
+D15	Gobierno de Zapopan
+D13	Café La Flor de Córdoba
+D1	Penguin Random House|Aguilar|Alfaguara|Alfaguara Infantil y Juvenil|Altea|B de Blok|B de Bolsillo|Ediciones B|Beascoa|Blackie Books|Caballo de Troya|Conecta|Debate|Debolsillo|Dorling Kindersley|Grijalbo|Lumen|Molino|Mondadori|Montena|Nova|Nube de Tinta|Penguin Clásicos|Penguin Kids|Plan B|Plaza Janés|Random Comics|Random House|Real Academia Española|Reservoir Books|Roca|Salamandra|Sapristi|Sudamericana|Suma de Letras|Taurus|Vergara
+F26	UDGTV Canal 44 / Universidad de Guadalajara
+E23	Panini México, Editorial
+F18	Sanborns
+F14	EDITMUSA - Editores Mexicanos Unidos|Mirlo
+E21	Éxodo, Grupo Editorial
+E19	Amazon
+E13	Grupo Greha: Cavallini / Paperblanks / Legami
+J27	Benemérita Universidad Autónoma de Puebla
+M18	Bookup Outlet|Libroarriba
+M20	Todos a leer
+M41	Retos de astucia
+JJ14	Flamboyant, Editorial
+1VP	Telmex
+L27	Lernen Books
+L28	Separador Inteligente, El
+K27	Barco de papel, El
+M19	Asociación Escritores Libres Unidos
+M39	Tienda Teatral México
+M35	Flink|Litografía Gil
+M29	Moleiro - El Arte de la Perfección
+M27	SIVA - Joyería, Libros y Bazar
+M25	Nido del Fénix, Ediciones El
+M17	Geeks Freaks
+M15	Kirby Comics Internacional
+I1	Hachette Livre México - Larousse
+H8	VR Editoras
+F13	Castillo, Ediciones
+L39	Universidad de las Américas Puebla
+L46	Colegio de Jalisco, El
+J47	Anticuario, Librero
+J58	Sindicato Único de Trabajadores de la UDG
+I26	Wolters Kluwer
+G15	Universidad de Guadalajara|Editorial Universidad de Guadalajara|Librería Carlos Fuentes|Fundación Universidad de Guadalajara|Centros universitarios de la UDG (18)|CLACSO - Consejo Latinoamericano de Ciencias Sociales|Universidad Católica de Oriente
+H26	Cubo cultura
+I28	Universidad Panamericana
+G30	CANIEM - Cámara Nacional de la Industria Editorial Mexicana
+F23	Tribunal Electoral del Poder Judicial de la Federación
+J55	Fundación Jenkins
+J51	Universidad Autónoma de la Ciudad de México
+I35	Universidad Autónoma de Guadalajara
+I31	Tecnológico de Monterrey
+H27	Balam, Editorial|CANIEM|Editores, Los / Loto editorial|Nueva Editorial Iztaccíhuatl
+H23	Universidad Anáhuac México
+H24	Universidad de Guadalajara, Centro Universitario del Sur (CUSur)
+G25	Universidad Autónoma Metropolitana (UAM)
+F31	Instituto Superior Autónomo de Occidente
+L37	IEXE Universidad
+L35	Instituto de Cultura del Municipio de Chihuahua
+L33	Revista Derecho Global
+L42	Secretaría de Cultura de Querétaro, Librería Cultural
+L40	Lingua Mundi Book Store
+L36	Universidad Autónoma de Sinaloa
+L32	Universidad Autónoma del Estado de México
+K45	Instituto Mora
+K41	ONU: ACNUR, CEPAL, ONU Mujeres, UNICRI
+K39	Centros de Integración Juvenil
+K35	Instituto Nacional de Salud Pública
+K31	CIESAS - Centro de Investigaciones y Estudios Superiores en Antropología Social
+K38	Fa-C Educación|Fuente de Vida
+K36	Instituto de Justicia Alternativa de Jalisco
+K32	Secretaría de Cultura de Chihuahua|Universidad Autónoma de Ciudad Juárez
+J45	Libros Arquitectura Fernando
+J43	Artlecta
+J39	Arquine
+J31	GG, Editorial
+J46	Octaedro Editorial
+J42	Hoaki Books
+J40	Asociación Mexicana de Médicos Psiquiatras
+J38	Facultad de Artes y Diseño (UNAM)
+J36	Valis Libros Raros
+J34	Parmenia, Editorial (Universidad La Salle)
+J32	Colegio Nacional, El
+I29	Colegio de México, El
+I25	INEGI
+I19	Hogrefe - Manual Moderno
+I22	Nuevo León: Fondo Editorial, Consejo para la Cultura, Secretaría de Cultura
+I20	Secretaría de Cultura de Guanajuato
+I18	Elsevier
+H17	Tirant lo Blanch México
+H15	Artes de México
+F15	Universidad Nacional Autónoma de México (UNAM)
+M11	Cuartoscuro|Revista Luvina
+M9	Sistema Jalisciense de Radio y Televisión
+M3	Occidental, El
+M12	Was Editorial
+M10	EMXI Lecturas
+M2	San Pablo, Grupo Editorial
+L25	Mónica Soto Icaza
+L19	Lettering y Dibujo
+L17	Edhalca, Grupo Editorial
+L15	Alianza de Editoriales Mexicanas Independientes - AEMI
+L11	Granica México, Ediciones
+L7	Fontamara, Editorial
+L5	Historias de Fe
+L1	Verbo Divino, Ediciones
+L24	Autores independientes (colectivo)|Polvo y Ceniza Editorial|Viento Azul Ediciones|Zétitra, Editorial
+L22	Narrador, El
+L20	Lapicero Rojo Editorial
+L18	Corda Ediciones
+L14	Xodóbooks
+L10	InvestorHouse México
+L8	Barker Books|Lagares de México|Musa, Editorial|Tintero Taller Editorial, El
+L2	Buena Prensa
+K23	Intelecta|Neuroaprendizaje Infantil
+K17	Dos Puntos, Ediciones
+K15	Ritsa, Distribuciones
+K13	Quinto Sol, Distribuidora
+K9	Universo de libros
+K7	Con Atma
+K1	Nostra Ediciones|Panorama Ediciones
+K24	Instituto Mexicano de Contadores Públicos|ISEF, Ediciones Fiscales
+K16	Universidad Autónoma de Nuevo León
+K12	Instituto Municipal de Cultura Culiacán
+K10	Ecoe Ediciones México
+K8	CIDE - Centro de Investigación y Docencia Económicas
+J23	ANUIES|Universidad Autónoma de Nayarit|Universidad Michoacana de San Nicolás de Hidalgo
+J15	Colegio Mexiquense, El
+J11	Universidad Autónoma de Aguascalientes
+J7	Universidad Veracruzana
+J1	Universidad de Colima
+I10	Audible
+H9	Gonvill, Librerías
+I4	Hachette Livre México
+H7	Herder Editorial
+H1	Santillana
+G11	Trillas, Editorial
+G7	HarperCollins Publishers|Harper Enfoque|Grupo Nelson|Vida, Editorial|Católica, Editorial
+G12	McGraw-Hill
+F11	Epicbook
+7FN	Combel Editorial - FIL Niños
+V3-2	Fomento Cultural Banamex
+B22	Fondo Blanco Ediciones
+B24	Shanti Nilaya, Editorial
+D16	Cangrejo y Aljure
+M8	Lucid Reader
+C25	Grupo Espinosa
+F22	Pearson
+HH5	Hebron Soft Limited
+II1	Pabellón de Alemania (Frankfurter Buchmesse, Goethe-Institut, Cornelsen, Loewe, Kiepenheuer & Witsch…)
+HH14	Asturias (Asturex)|Cuatro Gotes Ediciones|Delallama Editorial|Hoja de Lata Editorial|Nobel, Ediciones|Pintar-Pintar Editorial|Universidad de Oviedo
+II19	Unión Europea
+KK6	Cooperativa TyPEO|Libre Editora, La|Neutrinos|Nutrias Espaciales|Rara Avis Editorial|RIPIO|Signo, Ediciones del|Tercera Editora, La
+KK10	Cooperativa de Trabajo Madreselva|Puntos Suspensivos Ediciones
+JJ29	Takatuka
+KK40	Enlace Editorial
+G26	Sindicato de Trabajadores Académicos de la UDG
+L50	Instituto Nacional Electoral
+M43	Sala de descanso - TikTok
+K25	CONAFE
+K5	Idélu Educación Inclusiva
+LL7	Acantilado|Siruela|Blackie Books (distribución Penguin Random House)
+13FN	Kamite, Editorial - FIL Niños
+19FN	Proulex Centro de Idiomas
+5VP	El País
+L31	Museo Iconográfico del Quijote
+J57	Patronato Leones Negros de la UDG
+K60	Instituto Nacional de Administración Pública
+HH7	Casa Editorial PanHouse
+K2	Alfaomega Grupo Editor|Quaterni
+II25	Pabellón de Canadá (Livres Canada Books, Leméac, Guernica, Mosaic Press…)
+GG7	De Gruyter Brill
+GG4	Clie, Editorial
+GG6	Asociación de Escritores de Ohio
+GG9	Brijbasi Art Press
+GG17	Bienetre Editorial
+GG21	Bonnier Books UK
+GG25	Penguin Random House UK
+GG16	IGI Global Scientific Publishing
+GG18	Sourcebooks
+GG31	Double9 Books / Bookswagon India
+GG34	Stanley Publishing
+HH32	Emirates Publishers Association
+HH34	Phoenix International Publications
+ÑÑ1	JoVE
+ÑÑ5	IBBY Latinoamérica y el Caribe
+ÑÑ3	LéaLA - Feria del Libro en Español de Los Ángeles
+ÑÑ7	American Library Association
+ÑÑ9	EBSCO México
+ÑÑ15	Clarivate
+ÑÑ17	Springer Nature
+ÑÑ23	DC Learning
+ÑÑ10	Sharjah Book Authority
+ÑÑ37	eLibro
+NN37	Publicacions de la Universitat de València
+NN43	Castle Book Distribution Services
+HH26	Editoriales independientes de Navarra
+HH28	Patrimonio Ediciones
+HH1	Pabellón de Turquía (Ministerio de Cultura, Nobel Academic, Altin Kitaplar…)
+GG3	Cosworth Publishing
+GG5	Hachette Book Group
+GG43	China International Book Trading Corporation
+II31	Om Books International
+`;
+
+const B = {};
+const booths = RAW.split(";").map(s => { const p = s.split(","); const o = { n: p[0], x: +p[1], y: +p[2], w: +p[3], h: +p[4], c: +p[5] }; B[o.n] = o; return o; });
+const isCode = n => /^([A-ZÑ]{1,2})(\d+)[A-Z]?$/.test(n);
+const FILLS = { 7: "sal", 8: "sal", 22: "nin", 23: "nin", 9: "nin" };
+
+// Directorio: stand -> nombres ; nombre -> stands
+const BYSTAND = {}; const BYNAME = {};
+DIR.trim().split("\n").forEach(l => {
+  const [st, names] = l.split("\t"); if (!names) return;
+  BYSTAND[st] = names.split("|");
+  for (const n of BYSTAND[st]) (BYNAME[n] ||= []).includes(st) || BYNAME[n].push(st);
+});
+const NAMES = Object.keys(BYNAME).sort((a, b) => a.localeCompare(b, "es", { sensitivity: "base" }));
+const norm = t => t.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
+
+// Avenidas (horizontales), tomadas del plano oficial
+const AV = {
+  main: [["Av. Poetas", 35], ["Av. Cronistas", 56.3], ["Av. Novelistas", 89.7], ["Av. Cuentistas", 139.4]],
+  intl: [["Av. Ensayistas", 180], ["Av. Traductores", 220.6], ["Av. Editores", 241.6], ["Av. Ilustradores", 261]]
+};
+const ENTR = [
+  { x: 176, y: 272, t: "Entrada Área Internacional", d: "down" },
+  { x: 209, y: 178, t: "Entrada junto a Pabellón de Italia", d: "left" },
+  { x: 281, y: 193, t: "Entrada lado Foro FIL", d: "right" },
+  { x: 289.5, y: 87, t: "", d: "left" },
+  { x: 316, y: 143, t: "", d: "down" }
+];
+const WC = [[54, 271.4], [107.8, 155.9], [258.7, 159.5], [257.2, 34.5], [175.2, 14.7], [100.5, 55.3], [313.3, 65.9], [343.7, 103.6], [252, 185.2], [244.9, 178.4]];
+const INFO = [[250.1, 32.7], [141.5, 160.6], [119.4, 265.2], [269, 182]];
+const FOOD = [[204, 21], [175.4, 20.2], [257.1, 40], [172.3, 258.3], [278, 170], [296, 152], [64, 255], [343.7, 100.8]];
+const LAND = { "FIL Niños": 1, "Foro FIL": 1, "Pabellón de Italia": 1, "Auditorio Juan Rulfo": 1, "Sala de Prensa": 1, "Salón de Derechos": 1, "Centro de Negocios": 1, "Salón E. González Martínez": 1, "Foro FIL Niños": 1, "Firma de Libros": 1, "Salón 1": 1, "Salón 2": 1, "Salón 3": 1, "Salón 4": 1, "Salón 6": 1, "Comala de Juan Rulfo": 1, "Libros al gusto": 1, "Foro de Industria": 1, "Foro Rius": 1, "Salón de Ilustradores": 1, "Salón de Profesionales": 1, "Set de Medios TV": 1 };
+
+// Pasillos: la letra del stand. Centro del pasillo = entre la fila de impares y la de pares
+const med = a => { a = [...a].sort((p, q) => p - q); return a[Math.floor(a.length / 2)]; };
+const AISLES = (() => {
+  const g = {};
+  for (const b of booths) { const m = b.n.match(/^([A-ZÑ]{1,2})(\d+)$/); if (!m) continue; const k = m[1]; (g[k] ||= { o: [], e: [] })[(+m[2]) % 2 ? "o" : "e"].push(b); }
+  const out = {};
+  for (const [k, { o, e }] of Object.entries(g)) {
+    if (o.length + e.length < 3) continue;
+    const intl = [...o, ...e][0].y > 170;
+    let x;
+    if (o.length && e.length) {
+      const oc = med(o.map(b => b.x + b.w / 2)), ec = med(e.map(b => b.x + b.w / 2));
+      x = oc < ec ? (med(o.map(b => b.x + b.w)) + med(e.map(b => b.x))) / 2 : (med(e.map(b => b.x + b.w)) + med(o.map(b => b.x))) / 2;
+    } else { const s = o.length ? o : e; x = med(s.map(b => b.x + b.w)) + 1.5; }
+    out[k] = { x, intl };
+  }
+  return out;
+})();
+
+function hallOf(b) {
+  if (!b) return "";
+  if (/FN$/.test(b.n) || (b.x > 288 && b.y < 145)) return "FIL Niños";
+  if (/VI$/.test(b.n)) return "Vestíbulo internacional";
+  if (/VP$/.test(b.n)) return "Vestíbulo principal";
+  return b.y > 170 ? "Área Internacional" : "Salón principal";
+}
+// Texto de "cómo llegar": pasillo + entre qué avenidas
+function whereText(code) {
+  const b = B[code]; if (!b) return "";
+  const hall = hallOf(b);
+  const m = code.match(/^([A-ZÑ]{1,2})\d+$/);
+  if (!m || hall === "FIL Niños" || hall.startsWith("Vest")) return hall;
+  const cy = b.y + b.h / 2, av = AV[b.y > 170 ? "intl" : "main"];
+  let a = null, c = null;
+  for (const [n, y] of av) { if (y <= cy) a = n; else if (!c) c = n; }
+  const between = a && c ? `entre ${a} y ${c}` : a ? `después de ${a}` : `antes de ${c}`;
+  return `${hall} · pasillo ${m[1]}, ${between}`;
+}
+
+// Dibuja el plano. o: {vb:[x,y,w,h], codes:bool, codeMin:n, pins:[{s,id,c,off,sel,done,r}], mark:code, letters:bool}
+function svgMap(o) {
+  const e = t => String(t).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  let h = "";
+  // pisos de los salones
+  h += `<rect x="84" y="9" width="207" height="137" rx="2" class="hall"/><rect x="288.5" y="57" width="59" height="86" rx="2" class="hall kid"/><rect x="14" y="174.5" width="166" height="96" rx="2" class="hall"/>`;
+  // calles
+  h += `<text x="120" y="292" class="street" transform="rotate(-6 120 292)">Avenida de las Rosas</text><text x="358" y="200" class="street" transform="rotate(-90 358 200)">Av. Mariano Otero</text>`;
+  h += `<g transform="translate(24,20)"><circle r="6" class="cmp"/><path d="M0,-4.5 L2,1.5 L0,0.4 L-2,1.5Z" class="cmpn"/><text y="-7.5" class="cmpt">N</text></g>`;
+  // stands
+  for (const b of booths) {
+    const land = !isCode(b.n);
+    const cls = o.hi && o.hi.has(b.n) ? "bt hi" : land ? (FILLS[b.c] ? "bt " + FILLS[b.c] : "bt lm") : "bt";
+    h += `<rect x="${b.x}" y="${b.y}" width="${b.w}" height="${b.h}" class="${cls}"><title>${e(b.n)}</title></rect>`;
+  }
+  // etiquetas de stands
+  for (const b of booths) {
+    const land = !isCode(b.n);
+    if (land) {
+      if (!LAND[b.n]) continue;
+      const fs = Math.max(1.6, Math.min(4.2, b.w / Math.max(5, b.n.length * 0.55)));
+      const words = b.w < b.n.length * fs * 0.55 ? b.n.split(" ") : [b.n];
+      const lines = []; let cur = "";
+      for (const w of words) { if ((cur + " " + w).trim().length * fs * 0.55 > b.w && cur) { lines.push(cur); cur = w; } else cur = (cur + " " + w).trim(); }
+      lines.push(cur);
+      lines.forEach((l, i) => h += `<text x="${b.x + b.w / 2}" y="${b.y + b.h / 2 + (i - (lines.length - 1) / 2) * fs * 1.1}" class="lml" font-size="${fs.toFixed(2)}">${e(l)}</text>`);
+    } else if (o.codes && b.w * b.h >= (o.codeMin || 0)) {
+      const fs = Math.min(2.4, Math.max(1.05, Math.min(b.w / (b.n.length * 0.62), b.h * 0.5)));
+      h += `<text x="${b.x + b.w / 2}" y="${b.y + b.h / 2}" class="cd" font-size="${fs.toFixed(2)}">${e(b.n)}</text>`;
+    }
+  }
+  // avenidas
+  for (const [n, y] of AV.main) h += `<text x="86.5" y="${y}" class="av" text-anchor="end">${n} →</text>`;
+  for (const [n, y] of AV.intl) h += `<text x="177" y="${y}" class="av">← ${n}</text>`;
+  // letras de pasillo
+  if (o.letters !== false) for (const [k, a] of Object.entries(AISLES)) {
+    const ys = a.intl ? [177, 241.6] : [6.5, 89.7];
+    for (const y of ys) h += `<g class="ais"><circle cx="${a.x}" cy="${y}" r="${k.length > 1 ? 2.4 : 2}"/><text x="${a.x}" y="${y}">${k}</text></g>`;
+  }
+  // títulos de zona
+  h += `<text x="88" y="152" class="zone">Salón principal · Área Nacional</text><text x="16" y="279" class="zone">Área Internacional</text><text x="318" y="55" class="zone" text-anchor="middle">FIL Niños</text>`;
+  // servicios
+  for (const [x, y] of WC) h += `<g transform="translate(${x + 1},${y + 1})"><rect x="-2.3" y="-2.3" width="4.6" height="4.6" rx="1" class="wc"/><text class="ico">WC</text></g>`;
+  for (const [x, y] of INFO) h += `<g transform="translate(${x + 1.6},${y + 0.8})"><circle r="2.3" class="inf"/><text class="ico">i</text></g>`;
+  for (const [x, y] of FOOD) h += `<circle cx="${x + 1}" cy="${y + 1}" r="1.6" class="food"/>`;
+  // entradas
+  for (const en of ENTR) {
+    const rot = { down: 0, left: 90, right: -90, up: 180 }[en.d];
+    h += `<g transform="translate(${en.x},${en.y})"><g transform="rotate(${rot})"><path d="M-2.6,-3.4 L2.6,-3.4 L2.6,0 L4.4,0 L0,4.4 L-4.4,0 L-2.6,0Z" class="ent"/></g>${en.t ? `<text y="${en.d === "down" ? 8.5 : -5.5}" class="entt">${e(en.t)}</text>` : ""}</g>`;
+  }
+  // marca de búsqueda
+  if (o.mark && B[o.mark]) { const b = B[o.mark]; h += `<rect x="${b.x - 1.2}" y="${b.y - 1.2}" width="${b.w + 2.4}" height="${b.h + 2.4}" class="mark"/><g class="star" transform="translate(${b.x + b.w / 2},${b.y - 5})"><path d="M0,5 L-3.2,0.6 A3.6,3.6 0 1 1 3.2,0.6Z"/><circle cy="-1" r="1.4" fill="#fff"/></g>`; }
+  // pines de la ruta
+  for (const p of o.pins || []) {
+    const b = B[p.s]; if (!b) continue; const cx = b.x + b.w / 2, cy = b.y + b.h / 2, r = p.r || 3.4;
+    h += `<g class="pin${p.off ? " off" : ""}${p.sel ? " sel" : ""}${p.done ? " done" : ""}" data-id="${p.id}" tabindex="0"><circle cx="${cx}" cy="${cy}" r="${r}" fill="${p.c}"/><text x="${cx}" y="${cy + 0.15}" font-size="${(r * 1.25).toFixed(2)}">${p.id}</text><title>${e(p.s)}</title></g>`;
+  }
+  return h;
+}
+const MAPCSS = `
+.hall{fill:var(--hall)}.hall.kid{fill:var(--kid)}
+.bt{fill:var(--bt);stroke:var(--paper);stroke-width:.3}.bt.lm{fill:var(--lm)}.bt.sal{fill:var(--sal)}.bt.nin{fill:var(--nin)}.bt.hi{fill:var(--acc)}
+.cd{font-family:Archivo,sans-serif;font-weight:700;fill:var(--cd);text-anchor:middle;dominant-baseline:central;pointer-events:none}
+.lml{font-family:Archivo,sans-serif;font-weight:800;fill:var(--ink);text-anchor:middle;dominant-baseline:central;pointer-events:none;opacity:.75}
+.av{font:italic 700 2.5px Archivo,sans-serif;fill:var(--avc);dominant-baseline:central}
+.ais circle{fill:var(--ink)}.ais text{font:800 2.3px Archivo,sans-serif;fill:var(--paper);text-anchor:middle;dominant-baseline:central}
+.zone{font:800 4.4px Archivo,sans-serif;fill:var(--ink)}
+.street{font:800 5px Archivo,sans-serif;fill:var(--mute);opacity:.6;letter-spacing:.4px}
+.cmp{fill:var(--paper);stroke:var(--ink);stroke-width:.4}.cmpn{fill:var(--ink)}.cmpt{font:800 3px Archivo,sans-serif;fill:var(--ink);text-anchor:middle}
+.wc{fill:#1f4890}.inf{fill:#d48a00}.food{fill:#e9a400;stroke:var(--paper);stroke-width:.3}
+.ico{font:800 2.1px Archivo,sans-serif;fill:#fff;text-anchor:middle;dominant-baseline:central}
+.ent{fill:#13844b;stroke:var(--paper);stroke-width:.5}.entt{font:800 2.8px Archivo,sans-serif;fill:#13844b;text-anchor:middle;dominant-baseline:central;paint-order:stroke;stroke:var(--paper);stroke-width:.8px}
+.mark{fill:none;stroke:var(--acc);stroke-width:1;stroke-dasharray:1.6 .8}.star path{fill:var(--acc)}
+.pin{cursor:pointer}.pin circle{stroke:var(--paper);stroke-width:.7}.pin text{font-family:Archivo,sans-serif;font-weight:800;fill:#fff;text-anchor:middle;dominant-baseline:central;pointer-events:none}
+.pin.off{opacity:.1;pointer-events:none}.pin.sel circle{stroke:var(--ink);stroke-width:1.1}.pin.done circle{fill:#9a96a0}`;
+
+// Paradas de la ruta
+const TOP = { piz: { t: "Pizarnik", c: "#7b2fa6" }, pal: { t: "Paleontología", c: "#b4580a" }, deb: { t: "Debolsillo", c: "#d01f2f" }, udg: { t: "UDG", c: "#0b5fa5" }, ia: { t: "IA / Anthropic", c: "#0e7f6e" }, ant: { t: "Antropología", c: "#5f6b2a" }, cla: { t: "Clásicos", c: "#a3326b" } };
+const STOPS = [
+  { s: "ÑÑ17", n: "Springer Nature", k: ["pal"], b: ["Encyclopedia of Paleontology (Fairbridge y Jablonski)"] },
+  { s: "LL4", n: "Librerías El Sótano", k: ["piz", "deb", "cla"], b: ["Clásicos: tiene casi todos (La metamorfosis, 1984, Fahrenheit 451, Un mundo feliz…)", "Pizarnik · Poesía completa (Lumen)", "Pizarnik · Prosa completa (Lumen y Debolsillo)", "Pizarnik · Una traición mística (Lumen)", "Más títulos de Debolsillo"] },
+  { s: "KK9", n: "Colectivo: Guadalmazán, Obelisco, Kairós y otros", k: ["pal"], b: ["Eso no estaba en mi libro de historia de los dinosaurios (Francesc Gascó, Guadalmazán)"] },
+  { s: "KK32", n: "Arqueología Mexicana", k: ["pal", "ant"], b: ["Revistas y especiales; un título sobre fósiles"] },
+  { s: "JJ26", n: "LuaBooks", k: ["pal"], b: ["Dinosaurios y otros animales extintos de Colombia (Lizardo Carvajal)"] },
+  { s: "KK15", n: "BookUp GDL (libros en inglés)", k: ["ia"], b: ["Artificial Intelligence (Melanie Mitchell)"] },
+  { s: "20VI", n: "Radio UDG", k: ["udg"], b: ["En el vestíbulo, al salir del Área Internacional"] },
+  { s: "G15", n: "Universidad de Guadalajara · Editorial UDG y Librería Carlos Fuentes", k: ["udg", "ia"], b: ["El stand grande de la UDG: unos 845 títulos", "Aplicaciones en inteligencia artificial hecha en México", "¿Será? Ciencia, mitos, creencias, pseudociencia y ficción"] },
+  { s: "H24", n: "UDG · Centro Universitario del Sur", k: ["udg"], b: ["Pegado al stand grande de la UDG"] },
+  { s: "F26", n: "UDGTV Canal 44", k: ["udg"], b: ["Cerca de Av. Poetas"] },
+  { s: "E1", n: "Grupo Planeta (Booket, Paidós…)", k: ["pal", "ia", "cla"], b: ["Clásicos en Austral, Minotauro y Destino: Fahrenheit 451, Crónicas marcianas, 1984, Cien años de soledad", "Paleontología Pop (Francesc Gascó)", "Vida, la gran historia (Juan Luis Arsuaga)"] },
+  { s: "D1", n: "Penguin Random House (Debolsillo, Lumen, Debate…)", k: ["deb", "piz", "pal", "ia", "cla"], b: ["Debolsillo: el surtido principal de la feria", "Clásicos: 1984, Fahrenheit 451, La metamorfosis, Un mundo feliz, Dorian Gray (Debolsillo y Penguin Clásicos)", "Pizarnik · Prosa completa y Una traición mística", "Poesía portátil en femenino 2026 (incluye a Pizarnik)", "Auge y caída de los dinosaurios (Steve Brusatte)", "Artificial (Sigman y Bilinkis)"] },
+  { s: "D10", n: "Tinta y Libro (Libros del Zorro Rojo)", k: ["piz", "cla"], b: ["Clásicos ilustrados: La metamorfosis, Fahrenheit 451, Un mundo feliz, Poe", "Pizarnik · La condesa sangrienta (ilustrada)", "Pizarnik · El eco de mis muertes"] },
+  { s: "C5", n: "Polilla Librería, Caja Negra, La Cebra y otros", k: ["piz", "deb"], b: ["Pizarnik · Diarios (ed. de Ana Becciu, Lumen)", "Pizarnik · Poesía completa y Prosa completa", "Pizarnik · La extracción de la piedra de locura (Visor)", "Pizarnik · En esta noche, en este mundo", "Pizarnik · Nueva correspondencia 1955–1972"] },
+  { s: "3FN", n: "Librería Carlos Fuentes (UDG) en FIL Niños", k: ["udg"], b: ["Librería de la UDG dentro de FIL Niños"] },
+  { s: "F15", n: "UNAM · Investigaciones Antropológicas", k: ["ant"], b: ["La mayor concentración de antropología del catálogo"], alt: 1 },
+  { s: "D2", n: "Siglo XXI Editores", k: ["ant"], b: ["Antropología y ciencias sociales"], alt: 1 },
+  { s: "K31", n: "CIESAS", k: ["ant"], b: ["Antropología social"], alt: 1 }
+];
+STOPS.forEach((s, i) => { s.id = s.alt ? "abc"[i - 15] : String(i + 1); s.c = TOP[s.k[0]].c; });
+
+// Libros de tus temas (del catálogo oficial, guardados para usar sin internet)
+const BOOKS = `piz|Diarios (nueva edición de Ana Becciu)|Alejandra Pizarnik|Lumen|C5
+piz|El eco de mis muertes|Alejandra Pizarnik|Libros del Zorro Rojo|D10
+piz|En esta noche, en este mundo|Alejandra Pizarnik|Literatura Random House|C5
+piz|La condesa sangrienta (ilustrada; rústica y pasta dura)|Alejandra Pizarnik|Libros del Zorro Rojo|D10
+piz|La extracción de la piedra de locura. Otros poemas|Alejandra Pizarnik|Visor|C5
+piz|Marineros. Antología de poesía iberoamericana sobre el amor|Alejandra Pizarnik, Alfonsina Storni y otros|Ediciones Castillo|F13
+piz|Nueva correspondencia 1955–1972|Alejandra Pizarnik|Penguin Random House|C5
+piz|Poesía completa|Alejandra Pizarnik|Lumen|C5
+piz|Poesía completa|Alejandra Pizarnik|Lumen|LL4
+piz|Poesía completa|Alejandra Pizarnik|Debolsillo|C5
+piz|Poesía portátil en femenino 2026|Alejandra Pizarnik, Idea Vilariño y otras|Random House|D1
+piz|Prosa completa|Alejandra Pizarnik|Debolsillo|C5
+piz|Prosa completa|Alejandra Pizarnik|Debolsillo|D1
+piz|Prosa completa|Alejandra Pizarnik|Lumen y Debolsillo|LL4
+piz|Una traición mística|Alejandra Pizarnik|Lumen|LL4
+piz|Una traición mística|Alejandra Pizarnik|Lumen|D1
+piz|Vuelo de voces. Antología de poesía iberoamericana|Alejandra Pizarnik, Álvaro Mutis y otros|Ediciones Castillo|F13
+pal|Auge y caída de los dinosaurios|Steve Brusatte|Debate|D1
+pal|Paleontología Pop|Francesc Gascó Lluna|Booket Paidós|E1
+pal|Vida, la gran historia: un viaje por el laberinto de la evolución|Juan Luis Arsuaga|Booket Paidós|E1
+pal|Eso no estaba en mi libro de historia de los dinosaurios|Francesc Gascó Lluna|Guadalmazán|KK9
+pal|Dinosaurios y otros animales extintos de Colombia|Lizardo Carvajal|LuaBooks|JJ26
+pal|Encyclopedia of Paleontology|Rhodes W. Fairbridge, David Jablonski|Springer Nature|ÑÑ17
+pal|Fósiles, la llave del pasado|Richard Fortey|Edimat Libros|KK19
+pal|Mamuts, dinosaurios y otros fósiles|Editorial Raíces|Arqueología Mexicana|KK32
+pal|Mamíferos prehistóricos de Argentina|Fernando Novas|Ojoreja|C22
+pal|El Cretácico Temprano|Juan Carlos Alonso|Trillas|G11
+pal|Carne fósil|Jorge Martínez|Fondo de Cultura Económica|F1
+pal|¡Hay un dinosaurio en mi sopa! Una guía rápida sobre evolución biológica|Álvaro Chaos Cador y otros|Fondo de Cultura Económica|F1
+pal|Biogeografía. La dimensión espacial de la evolución|Mario y Aldo Zullini Zunino|Fondo de Cultura Económica|F1
+pal|Testimonios del pasado: historia y mitos sobre los fósiles|Antoni Lacasa|Editorial Milenio|D12
+pal|De minerales, fósiles y… (Mariano de la Bárcena)|Anabel Velasco Reynaga|Editorial UDG|G15
+pal|El arcoíris de la evolución|Joan Roughgarden|Capitán Swing|B1
+pal|Técnicas y evolución humana|Lewis Mumford|Pepitas de Calabaza|B1
+pal|Los pilares de la evolución humana|Eudald Carbonell|Arpa|G1
+pal|Iluminando la evolución humana|Juli Peretó, Jaume Bertranpetit|Universitat de València|NN37
+pal|Atlas de dinosaurios y otras criaturas prehistóricas|Dorling Kindersley|DK|D1
+pal|¡Increíble pero cierto! Dinosaurios: mil curiosidades de la vida prehistórica|Dorling Kindersley|DK|D1
+pal|Antología de dinosaurios y vida prehistórica|DK|DK|C21
+pal|Enciclopedia de los dinosaurios y la vida prehistórica (384 pp.)|Parker|Silver Dolphin|A5
+pal|Dinosaurios en 30 segundos|Sean Callery|Blume|LL8
+pal|El magnífico libro de los dinosaurios|Tom Jackson|Dreams Art|B23
+pal|El magnífico libro de los mamuts|Manuela Román|Dreams Art|B23
+pal|Lo último y más sorprendente sobre dinosaurios|Diego Mattarelli|Dreams Art|B23
+pal|Atlas ilustrado: los dinosaurios / los fósiles / dinosaurios voladores|Susaeta|Lexus|A15
+pal|Atlas básico de fósiles y minerales|Parramón|Parramón|C34
+pal|Cómics de ciencia. Dinosaurios: fósiles y plumas|MK Reed, Joe Flood|Océano Historias gráficas|G1
+pal|Braquiosaurio. Dinosaurio de patas largas|Rob Shone, Terry Riley|Océano Historias gráficas|G1
+pal|Cuentos de dinosaurios, mamuts y otros seres prehistóricos|Isabella Salmoirago|Gribaudo|G1
+pal|Conocí a un dinosaurio|Jan Wahl, Chris Sheban|Ekaré|D12
+pal|Tiranosaurio soso|Julia Donaldson|Picarona|8FN
+pal|Adoptar un dinosaurio|José Carlos Andrés|NubeOcho|JJ13
+ia|Artificial: la nueva inteligencia y el contorno de lo humano|Mariano Sigman, Santiago Bilinkis|Debate|D1
+ia|Cointeligencia: vivir y trabajar con la IA|Ethan Mollick|Conecta|D1
+ia|Nexus: una breve historia de las redes de información|Yuval Noah Harari|Debate|D1
+ia|Esclavos del algoritmo|Laura G. de Rivera|Debate|D1
+ia|Vidas futuras|Cristina Aranda|Aguilar|D1
+ia|Atlas de inteligencia artificial. Poder, política y costos planetarios|Kate Crawford|Fondo de Cultura Económica|F1
+ia|El ojo del amo. Una historia social de la inteligencia artificial|Matteo Pasquinelli|Fondo de Cultura Económica|F1
+ia|La inteligencia que asusta|Mo Gawdat|Diana|E1
+ia|Inteligencia artificial: cómo cambiará el mundo (y tu vida)|Pablo Rodríguez|Booket Paidós|E1
+ia|¿Nos sobrepasará la inteligencia artificial?|Stephen Hawking|Booket Paidós|E1
+ia|Artificial Intelligence: A Guide for Thinking Humans|Melanie Mitchell|BookUp / Picador|KK15
+ia|Why Machines Learn|Anil Ananthaswamy|BookUp / Dutton|KK15
+ia|Mastering AI|Jeremy Kahn|BookUp / Simon & Schuster|KK15
+ia|Ética de la inteligencia artificial|Luciano Floridi|Herder|H7
+ia|Ética en la inteligencia artificial|Lucía Ortiz de Zárate|Herder (Filosofía & co.)|H7
+ia|El sueño de la inteligencia artificial|Gisela Baños|Shackleton Books|D6
+ia|Experiencia artificial. Cómo diseñar inteligencia|Franci Pellegrini|Godot|D10
+ia|Inteligencia artificial y estupidez colectiva|Jorge Millones|Marea Editorial|J48
+ia|Inteligencia artificial: jugar o romper la baraja|Margarita Padilla|Traficantes de Sueños|J48
+ia|Introducción a la inteligencia artificial|José María Girón Sierra|Sekotia|KK9
+ia|La manzana de Turing|José Ramón Jouve Martín|Kairós|KK9
+ia|Los algoritmos de la vida|Antonio Lozano|Kairós|KK9
+ia|Androiceno|Miguel Ángel Serrano|Berenice|KK9
+ia|Inteligencia artificial|Laura Knight|Trillas|G11
+ia|De la inteligencia artificial a la robótica|Arkapravo Bhaumik|Trillas|G11
+ia|Aplicaciones en inteligencia artificial hecha en México|Varios autores|Editorial UDG|G15
+ia|Tendencias de la inteligencia artificial en educación|Marisol Luna Rizo y otros|Editorial UDG|G15
+ia|México en el mundo. Inteligencia artificial: nuevas fronteras y desafíos|Vilma Rodríguez Melchor y otros|Editorial UDG|G15
+ia|Economía digital e inteligencia artificial en México|Varios|UNAM, Investigaciones Económicas|F15
+ia|Derecho, ética e inteligencia artificial|Wilma Arellano Toledo|Tirant lo Blanch|H17
+ia|Derecho e inteligencia artificial (y unos 20 títulos jurídicos sobre IA)|Varios autores|Aranzadi / La Ley|JJ2
+ia|Mathematical Foundations for Deep Learning|Mehdi Ghayoumi|Chapman & Hall|NN26
+ia|The Applied Machine Learning Playbook|Siddharth Misra|CRC Press|NN26
+ia|Enseñar ciencias en tiempos de IA|Lourdes Torres|Maipue|MM7
+ant|Antropología estructural|Claude Lévi-Strauss|Siglo XXI|D2
+ant|Antropología del deporte|Niko Besnier y otros|Siglo XXI|D2
+ant|(In)disciplinar la investigación|Frida Gorbach, Mario Rufer|Siglo XXI|D2
+ant|ADN: protagonista inesperado|Vivette García Deister|Siglo XXI|D2
+ant|Antropología de la muerte|Louis-Vincent Thomas|Fondo de Cultura Económica|F1
+ant|Antropología de la pobreza: cinco familias|Oscar Lewis|Fondo de Cultura Económica|F1
+ant|Ch'ulel: una etnografía de las almas tzeltales|Pedro Pitarch|Fondo de Cultura Económica|F1
+ant|Capsicum y cultura: la historia del chilli|Janet Long-Solís|Fondo de Cultura Económica|F1
+ant|Antropología de la ciudad|Lluís Duch|Herder|D12
+ant|Antropología de la religión|Lluís Duch|Herder|D12
+ant|Antropología de la vida cotidiana|Lluís Duch|Trotta|D12
+ant|Brujas, sapos y aquelarres|Pilar Pedraza|Valdemar|D12
+ant|Antropología del cuerpo y modernidad|David Le Breton|Prometeo|MM12
+ant|Antropofagia zombi|Suely Rolnik|Hekht|J48
+ant|Acción directa, democracia directa y teoría social|David Graeber|Universidad del Cauca|MM1
+ant|Amaneció un muerto: antropología de la vida cotidiana en Badiraguato|Adèle Blazquez|Universidad Autónoma de Sinaloa|L36
+ant|Anales de antropología (varios volúmenes)|Varios|UNAM, Investigaciones Antropológicas|F15
+ant|Antropología del desierto|Varios|UNAM, Investigaciones Antropológicas|F15
+ant|Antropología del tiempo|Alfred Gell|UNAM, CEIICH|F15
+ant|Ángel Palerm. Un siglo después|Carmen Bueno, Osmany Suárez|CIESAS e Ibero|K31
+ant|Antropología e historia en México|Gustavo Marín, Gabriela Torres-Mazuera|CIESAS|K31
+ant|Catálogo de la colección de antropología del Museo Nacional (1895)|Teresa Rojas Rabiela y otros|CIESAS|K31
+ant|Azul y oro como mi corazón. Masculinidad y poder en una porra de los Pumas|Roger Magazine|Ibero|H31
+ant|Amuletos / Chamanismo / Arte antiguo cora y huichol|Varios|Artes de México|H15
+ant|Apuntes para una historia y antropología del norte de Jalisco|Miguel Ángel Paz Frayre y otros|Editorial UDG|G15
+ant|Ayahuasca, la realidad detrás de la realidad|Josep Mª Fericgla|Kairós|KK9
+cla|La metamorfosis y otros cuentos · La transformación|Franz Kafka|Debolsillo|D1
+cla|La metamorfosis (varias ediciones: Alianza, Austral, Debolsillo, Colofón…)|Franz Kafka|Librerías El Sótano|LL4
+cla|La metamorfosis (ilustrada)|Franz Kafka|Libros del Zorro Rojo|D10
+cla|La metamorfosis|Franz Kafka|Austral|E1
+cla|Metamorfosis|Franz Kafka|Axial|D12
+cla|La metamorfosis (manga)|Franz Kafka|Herder Manga|D12
+cla|La metamorfosis / El proceso / Carta al padre (económica)|Franz Kafka|Plutón y Edimat|KK26
+cla|La metamorfosis (económica, también juvenil ilustrada)|Franz Kafka|EMU / Mirlo|F14
+cla|El castillo|Franz Kafka|Sexto Piso|B1
+cla|Cuentos completos · Aforismos, visiones y sueños|Franz Kafka|Valdemar|D12
+cla|Carta al padre · Ante la ley|Franz Kafka|Debolsillo|D1
+cla|1984 (normal, edición conmemorativa y con cantos decorados)|George Orwell|Debolsillo|D1
+cla|1984 (varias ediciones: Debolsillo, Destino, Alma…)|George Orwell|Librerías El Sótano|LL4
+cla|1984|George Orwell|Destino, Austral y Minotauro|E1
+cla|1984 (novela gráfica)|George Orwell|Blume|LL8
+cla|1984 (manga)|George Orwell|Herder|D12
+cla|1984 / Animal Farm (en inglés)|George Orwell|BookUp|KK15
+cla|1984 · 1984 / Rebelión en la granja (económica)|George Orwell|Edimat|KK19
+cla|El poder y la palabra (ensayos)|George Orwell|Debate|D1
+cla|Diario de guerra 1940-1942|George Orwell|Sexto Piso|B1
+cla|Fahrenheit 451 (normal, conmemorativa y novela gráfica)|Ray Bradbury|Debolsillo|D1
+cla|Fahrenheit 451 (serie Great Ideas)|Ray Bradbury|Penguin Clásicos|D1
+cla|Fahrenheit 451 · Crónicas marcianas · El hombre ilustrado|Ray Bradbury|Minotauro|E1
+cla|Fahrenheit 451 (novela gráfica de Víctor Santos)|Ray Bradbury|Planeta Cómic|E1
+cla|Fahrenheit 451 · Crónicas marcianas|Ray Bradbury|Debolsillo y Minotauro (El Sótano)|LL4
+cla|Fahrenheit 451 (ilustrada) · Dragón|Ray Bradbury|Libros del Zorro Rojo|D10
+cla|Fahrenheit 451 (en inglés, también edición de lujo)|Ray Bradbury|BookUp / Simon & Schuster|KK15
+cla|Un mundo feliz|Aldous Huxley|Debolsillo y Penguin Clásicos|D1
+cla|Un mundo feliz (ilustrada)|Aldous Huxley|Libros del Zorro Rojo|D10
+cla|Un mundo feliz (novela gráfica)|Aldous Huxley|Planeta Cómic|E1
+cla|Un mundo feliz (varias ediciones)|Aldous Huxley|Librerías El Sótano|LL4
+cla|Frankenstein|Mary Shelley|Austral y Planeta|E1
+cla|Frankenstein|Mary Shelley|Valdemar|D12
+cla|El retrato de Dorian Gray|Oscar Wilde|Penguin Clásicos|D1
+cla|El retrato de Dorian Gray|Oscar Wilde|Valdemar|D12
+cla|El retrato de Dorian Gray (novela gráfica)|Oscar Wilde|Astiberri|B1
+cla|Crimen y castigo|Fiódor Dostoievski|Penguin Clásicos|D1
+cla|Crimen y castigo|Fiódor Dostoievski|Austral|E1
+cla|Crimen y castigo|Fiódor Dostoievski|Axial|D12
+cla|Cuentos completos|Edgar Allan Poe|Páginas de Espuma|D12
+cla|Cuentos de imaginación y misterio (ilustrado)|Edgar Allan Poe|Libros del Zorro Rojo|D10
+cla|Cuentos extraordinarios|Edgar Allan Poe|Penguin Clásicos|D1
+cla|Orgullo y prejuicio|Jane Austen|Penguin Clásicos y Debolsillo|D1
+cla|Orgullo y prejuicio|Jane Austen|Alba y Clásicos Arpa|G1
+cla|Don Quijote de la Mancha (conmemorativa)|Miguel de Cervantes|Penguin Clásicos y Alfaguara|D1
+cla|Don Quijote de la Mancha (edición de la RAE)|Miguel de Cervantes|Real Academia Española (El Sótano)|LL4
+cla|Moby Dick|Herman Melville|Sexto Piso|B1
+cla|Moby Dick|Herman Melville|Valdemar|D12
+cla|Drácula|Bram Stoker|Penguin Clásicos y Debolsillo|D1
+cla|Drácula|Bram Stoker|Valdemar|D12
+cla|El extranjero|Albert Camus|Debolsillo|D1
+cla|El extranjero|Albert Camus|Emecé|E1
+cla|Cien años de soledad (también ilustrada y 50 aniversario)|Gabriel García Márquez|Diana|E1
+cla|Pedro Páramo (edición conmemorativa 70 aniversario)|Juan Rulfo|RM|LL4
+cla|Pedro Páramo|Juan Rulfo|Reverté - RM|E14
+cla|Rayuela|Julio Cortázar|Debolsillo y Alfaguara|D1
+cla|La Odisea|Homero|Blackie Books|D1
+cla|La Odisea (ilustrada)|Homero|Librero|LL8
+`.trim().split("\n").map(l => { const [k, t, a, e, s] = l.split("|"); return { k, t, a, e, s }; });
+// Liga al catálogo oficial (usa codificación latin-1, como el sitio)
+const latin = s => [...s].map(c => { const n = c.charCodeAt(0); return n < 128 ? encodeURIComponent(c) : n < 256 ? "%" + n.toString(16).toUpperCase() : encodeURIComponent(c); }).join("");
+const catUrl = (field, q) => `https://www.fil.com.mx/libros/resultados.asp?t=${field === "t" ? latin(q) : ""}&a=${field === "a" ? latin(q) : ""}&e=${field === "e" ? latin(q) : ""}&te=${field === "te" ? latin(q) : ""}&ab=`;
+
+{
+document.getElementById("mapcss").textContent = MAPCSS;
+const esc = t => String(t).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+let filt = "all", sel = null, mark = null, done = {}, tabNow = "ruta";
+try { done = JSON.parse(localStorage.getItem("filDone") || "{}") } catch (e) {}
+const save = () => { try { localStorage.setItem("filDone", JSON.stringify(done)) } catch (e) {} };
+const vis = s => filt === "all" || s.k.includes(filt);
+const svg = document.getElementById("map"), wrap = document.getElementById("wrap"), whereEl = document.getElementById("where");
+
+function drawMap() {
+  const pins = tabNow === "ruta" ? STOPS.map(s => ({ s: s.s, id: s.id, c: s.c, off: !vis(s), sel: sel === s.id, done: done[s.id], r: s.alt ? 2.8 : 3.4 })) : [];
+  svg.innerHTML = svgMap({ codes: true, pins, mark });
+}
+function showWhere(code, title, extra) {
+  whereEl.innerHTML = `<button aria-label="Cerrar">×</button><b>Stand ${esc(code)}</b> · ${esc(title)}<br>${esc(whereText(code))}${extra ? `<br><span style="color:var(--mute)">${esc(extra)}</span>` : ""}`;
+  whereEl.classList.add("on");
+}
+whereEl.onclick = e => { if (e.target.closest("button")) { whereEl.classList.remove("on"); sel = null; mark = null; render(); } };
+
+let z = 1;
+function setZoom(nz, code) {
+  z = Math.max(1, Math.min(4.5, nz)); svg.style.width = (z * 100) + "%";
+  if (code && B[code]) requestAnimationFrame(() => {
+    const b = B[code], fx = (b.x + b.w / 2 - 8) / 356, fy = (b.y + b.h / 2) / 298;
+    wrap.scrollTo({ left: fx * svg.clientWidth - wrap.clientWidth / 2, top: fy * svg.clientHeight - wrap.clientHeight * 0.3, behavior: "smooth" });
+  });
+}
+const focusMap = code => { setZoom(Math.max(z, 3), code); wrap.parentElement.scrollIntoView({ behavior: "smooth", block: "start" }); };
+document.getElementById("zin").onclick = () => setZoom(z + .75);
+document.getElementById("zout").onclick = () => setZoom(z - .75);
+document.getElementById("zall").onclick = () => setZoom(1);
+
+// --- Ruta
+const chips = document.getElementById("chips"), stops = document.getElementById("stops");
+function drawRoute() {
+  chips.innerHTML = `<button class="chip" data-f="all" aria-pressed="${filt === "all"}">Todo</button>` + Object.entries(TOP).map(([k, v]) => `<button class="chip" data-f="${k}" aria-pressed="${filt === k}"><i style="background:${v.c}"></i>${v.t}</button>`).join("");
+  const L = STOPS.filter(vis);
+  document.getElementById("ttl").textContent = filt === "all" ? "Paradas en orden de ruta" : `${TOP[filt].t}: ${L.length} parada${L.length > 1 ? "s" : ""}`;
+  stops.innerHTML = L.map(s => `<article class="card${sel === s.id ? " sel" : ""}${done[s.id] ? " done" : ""}" data-id="${s.id}" tabindex="0">
+    <div class="num" style="background:${s.c}">${s.id}</div>
+    <div><div class="stand">Stand ${esc(s.s)} ${s.alt ? "<small>· por si era antropología</small>" : ""}</div><div class="who">${esc(s.n)}</div></div>
+    <div class="go"><b>Cómo llegar:</b> ${esc(whereText(s.s))}</div>
+    <ul>${s.b.map(x => `<li>${esc(x)}</li>`).join("")}</ul>
+    <div class="tags">${s.k.map(k => `<span class="tag" style="background:${TOP[k].c}">${TOP[k].t}</span>`).join("")}<label class="chk"><input type="checkbox" data-done="${s.id}" ${done[s.id] ? "checked" : ""}>Visitado</label></div>
+  </article>`).join("");
+}
+function pickStop(id, fromMap) {
+  sel = sel === id && fromMap ? null : id; mark = null; render();
+  const s = STOPS.find(x => x.id === id);
+  if (!sel) { whereEl.classList.remove("on"); return; }
+  showWhere(s.s, s.n);
+  if (fromMap) { const c = stops.querySelector(`[data-id="${id}"]`); c && c.scrollIntoView({ behavior: "smooth", block: "center" }); }
+  else focusMap(s.s);
+}
+chips.onclick = e => { const b = e.target.closest(".chip"); if (!b) return; filt = b.dataset.f; sel = null; whereEl.classList.remove("on"); render(); };
+stops.onclick = e => { if (e.target.closest(".chk")) return; const c = e.target.closest(".card"); if (c) pickStop(c.dataset.id, false); };
+stops.onkeydown = e => { const c = e.target.closest(".card"); if (c && e.key === "Enter") pickStop(c.dataset.id, false); };
+stops.onchange = e => { const i = e.target.dataset.done; if (!i) return; done[i] = e.target.checked; save(); render(); };
+svg.onclick = e => {
+  const g = e.target.closest(".pin"); if (g) return pickStop(g.dataset.id, true);
+  const r = e.target.closest("rect.bt"); if (!r) return;
+  const code = r.querySelector("title").textContent; if (!BYSTAND[code]) return;
+  mark = code; sel = null; render();
+  showStand(code);
+};
+svg.onkeydown = e => { const g = e.target.closest(".pin"); if (g && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); pickStop(g.dataset.id, true); } };
+
+// --- Buscador
+const q = document.getElementById("q"), res = document.getElementById("res"), more = document.getElementById("more"), count = document.getElementById("count");
+let limit = 120;
+function drawSearch() {
+  const raw = q.value.trim(), t = norm(raw), code = raw.toUpperCase();
+  // libros guardados
+  const bres = document.getElementById("bres"), cat = document.getElementById("cat");
+  if (t.length >= 2) {
+    const bl = BOOKS.filter(b => norm(b.t + " " + b.a + " " + b.e).includes(t) || b.s.toUpperCase() === code);
+    bres.innerHTML = bl.length ? `<h3>Libros (${bl.length})</h3><ul class="bk">${bl.slice(0, 80).map(b => `<li><span>${esc(b.t)}<small>${esc(b.a)} · ${esc(b.e)}</small></span><span class="sts"><button class="st" data-s="${esc(b.s)}" data-n="${esc(b.e)}">${esc(b.s)}</button></span></li>`).join("")}</ul>` : "";
+    cat.innerHTML = `<p><b>¿Buscas un libro que no aparece?</b> Consulta el catálogo completo de la FIL (necesita internet). Te dice el stand; luego escribe ese stand aquí para verlo en el mapa.</p><div class="row"><a href="${catUrl("t", raw)}" target="_blank" rel="noopener">Por título</a><a href="${catUrl("a", raw)}" target="_blank" rel="noopener">Por autor</a><a href="${catUrl("te", raw)}" target="_blank" rel="noopener">Por tema</a><a href="${catUrl("e", raw)}" target="_blank" rel="noopener">Por editorial</a></div>`;
+  } else {
+    bres.innerHTML = `<h3>Libros de tus temas, guardados (${BOOKS.length})</h3><p class="count">Escribe para buscar entre ellos: Pizarnik, Kafka, 1984, Fahrenheit, dinosaurios, inteligencia artificial… o cualquier editorial.</p>`;
+    cat.innerHTML = `<p>Para cualquier otro libro, escribe el título o autor arriba y te doy la liga al catálogo completo de la FIL.</p>`;
+  }
+  let list = NAMES;
+  if (t) list = NAMES.filter(n => norm(n).includes(t) || BYNAME[n].some(s => s.toUpperCase() === code));
+  count.textContent = t ? `Editoriales: ${list.length} resultado${list.length === 1 ? "" : "s"}` : `Editoriales: ${NAMES.length} expositores, de la A a la Z. Toca un stand para verlo en el mapa.`;
+  let last = "", h = "";
+  for (const n of list.slice(0, limit)) {
+    const L = norm(n)[0].toUpperCase();
+    if (!t && L !== last) { h += `<li class="lt">${esc(L)}</li>`; last = L; }
+    h += `<li><span>${esc(n)}</span><span class="sts">${BYNAME[n].map(s => `<button class="st" data-s="${esc(s)}" data-n="${esc(n)}">${esc(s)}</button>`).join("")}</span></li>`;
+  }
+  res.innerHTML = h || `<li>Ninguna editorial con “${esc(raw)}”.</li>`;
+  res.hidden = !h && t.length > 0 && !!document.querySelector("#bres .bk");
+  more.hidden = list.length <= limit;
+}
+function showStand(code, name) {
+  const all = BYSTAND[code] || [];
+  const extra = all.length > 1 ? `En este stand: ${all.slice(0, 3).join(", ")}${all.length > 3 ? ` y ${all.length - 3} más` : ""}` : "";
+  showWhere(code, name || all[0] || "", extra);
+}
+q.oninput = () => { limit = 120; drawSearch(); };
+more.onclick = () => { limit += 300; drawSearch(); };
+const pickSt = e => { const b = e.target.closest(".st"); if (!b) return; mark = b.dataset.s; drawMap(); showStand(mark, b.dataset.n); focusMap(mark); };
+res.onclick = pickSt; document.getElementById("bres").onclick = pickSt;
+
+// --- Pestañas
+document.querySelector(".tabs").onclick = e => {
+  const b = e.target.closest(".tab"); if (!b) return; tabNow = b.dataset.t;
+  document.querySelectorAll(".tab").forEach(x => x.setAttribute("aria-selected", x === b));
+  for (const p of ["ruta", "buscar", "ubicarte"]) document.getElementById("p-" + p).hidden = p !== tabNow;
+  whereEl.classList.remove("on"); sel = null; mark = null; render();
+};
+
+function render() { drawMap(); drawRoute(); }
+render(); drawSearch();
+if (innerWidth < 700) setZoom(2.4, "LL4");
+}
+</script>
+<script>if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").catch(()=>{});</script>
+</body>
+</html>
